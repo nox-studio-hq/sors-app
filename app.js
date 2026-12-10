@@ -1,0 +1,543 @@
+/* Sors web MVP — plain JavaScript, no build step. */
+(() => {
+  'use strict';
+  const cfg = window.SORS_CONFIG;
+  const I18N = window.SORS_I18N;
+  const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, {
+    auth: { flowType: 'implicit', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  });
+
+  const $app = document.getElementById('app');
+  const $tabbar = document.getElementById('tabbar');
+  const $toast = document.getElementById('toast');
+
+  const S = {
+    session: null, profile: null, lang: localStorage.getItem('sors-lang') || 'en',
+    cards: [], cardById: {}, spreads: [], urls: {}, backUrl: '',
+    read: null, readingsCache: null
+  };
+
+  // ---------- helpers ----------
+  const t = (k, vars) => {
+    let s = (I18N[S.lang] && I18N[S.lang][k]) || I18N.en[k] || k;
+    if (vars) Object.keys(vars).forEach(v => { s = s.replace('{' + v + '}', vars[v]); });
+    return s;
+  };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const L = (row, base) => row[base + '_' + S.lang] || row[base + '_en'] || '';
+  const toast = msg => {
+    $toast.textContent = msg; $toast.hidden = false;
+    clearTimeout(toast._t); toast._t = setTimeout(() => { $toast.hidden = true; }, 2400);
+  };
+  const go = hash => { if (location.hash === hash) render(); else location.hash = hash; };
+  const setLang = lang => {
+    S.lang = lang; localStorage.setItem('sors-lang', lang);
+    document.documentElement.lang = lang;
+  };
+  const fmtDate = iso => new Date(iso).toLocaleDateString(S.lang === 'th' ? 'th-TH' : 'en-US', { day: 'numeric', month: 'short', year: 'numeric' });
+  const signFor = dateStr => {
+    if (!dateStr) return null;
+    const [, m, d] = dateStr.split('-').map(Number);
+    const md = m * 100 + d;
+    // signs sorted by start date (month*100+day); the last start on/before the date wins, else Capricorn
+    const sorted = window.SORS_SIGNS.slice().sort((x, y) => (x[0] * 100 + x[1]) - (y[0] * 100 + y[1]));
+    let found = sorted[sorted.length - 1]; // Capricorn (Dec 22) also covers Jan 1–19
+    sorted.forEach(s => { if (md >= s[0] * 100 + s[1]) found = s; });
+    return found;
+  };
+  const persona = () => (S.profile && S.profile.reader_persona) || 'tom';
+  const personaName = p => (p === 'jasper' ? 'Jasper' : 'Tom');
+  const personaEmoji = p => (p === 'jasper' ? '🐶' : '🐱');
+  const imgUrl = cardId => S.urls[cardId + '.webp'] || '';
+
+  // ---------- data ----------
+  async function loadStatic() {
+    if (S.cards.length) return;
+    const [{ data: cards, error: e1 }, { data: spreads, error: e2 }] = await Promise.all([
+      sb.from('cards').select('id,arcana,suit,number,name_en,name_th,keywords_up_en,keywords_rev_en,meaning_up_en,meaning_rev_en,keywords_up_th,keywords_rev_th,meaning_up_th,meaning_rev_th,image_path').order('id'),
+      sb.from('spreads').select('*').order('sort_order')
+    ]);
+    if (e1 || e2) throw (e1 || e2);
+    S.cards = cards; S.spreads = spreads;
+    cards.forEach(c => { S.cardById[c.id] = c; });
+    const paths = cards.map(c => c.image_path).concat(['card-back.webp']);
+    const { data: signed, error: e3 } = await sb.storage.from(cfg.cardsBucket).createSignedUrls(paths, 60 * 60 * 12);
+    if (e3) throw e3;
+    signed.forEach(s => { if (s.signedUrl) S.urls[s.path] = s.signedUrl; });
+    S.backUrl = S.urls['card-back.webp'] || '';
+    // warm the cache for the card back
+    if (S.backUrl) { const i = new Image(); i.src = S.backUrl; }
+  }
+  async function loadProfile() {
+    const { data, error } = await sb.from('profiles').select('*').eq('id', S.session.user.id).maybeSingle();
+    if (error) throw error;
+    S.profile = data || { id: S.session.user.id };
+    if (S.profile.language) setLang(S.profile.language);
+  }
+  async function saveProfile(patch) {
+    const { data, error } = await sb.from('profiles').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', S.session.user.id).select().single();
+    if (error) throw error;
+    S.profile = data;
+  }
+  async function loadReadings() {
+    const { data, error } = await sb.from('readings')
+      .select('id,topic,question,spread,outcome,outcome_note,created_at,reading_cards(position,position_label,card_id,is_reversed),action_items(id,text,is_done,source,card_id,created_at)')
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    data.forEach(r => { r.reading_cards.sort((a, b) => a.position - b.position); r.action_items.sort((a, b) => a.created_at.localeCompare(b.created_at)); });
+    S.readingsCache = data;
+    return data;
+  }
+
+  // ---------- layout pieces ----------
+  function tabs(active) {
+    const svg = d => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+    const icons = {
+      home: svg('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'),
+      read: svg('<path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"/><path d="M18.5 16.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>'),
+      journal: svg('<path d="M6 3.5h11a1.5 1.5 0 0 1 1.5 1.5v14.5H7.5A1.5 1.5 0 0 1 6 18z"/><path d="M6 18a1.5 1.5 0 0 0 1.5 1.5"/><path d="M9.5 8h5.5M9.5 11.5h5.5"/>'),
+      profile: svg('<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>')
+    };
+    const items = [['home', 'tabHome'], ['read', 'tabRead'], ['journal', 'tabJournal'], ['profile', 'tabProfile']];
+    $tabbar.innerHTML = items.map(([k, label]) =>
+      `<a href="#/${k}" class="${active === k ? 'on' : ''}"><span class="ico" aria-hidden="true">${icons[k]}</span><span>${esc(t(label))}</span></a>`).join('');
+    $tabbar.hidden = false; document.body.classList.remove('no-tabs');
+  }
+  function noTabs() { $tabbar.hidden = true; document.body.classList.add('no-tabs'); }
+  function loading() { $app.innerHTML = '<div class="loading"><div class="spinner" aria-label="Loading"></div></div>'; }
+  function langSeg(id) {
+    return `<div class="seg" id="${id}"><button type="button" data-lang="en" class="${S.lang === 'en' ? 'on' : ''}">English</button><button type="button" data-lang="th" class="${S.lang === 'th' ? 'on' : ''}">ไทย</button></div>`;
+  }
+  function bindLangSeg(id, after) {
+    const el = document.getElementById(id); if (!el) return;
+    el.querySelectorAll('button').forEach(b => b.addEventListener('click', async () => {
+      setLang(b.dataset.lang);
+      if (S.session && S.profile) { try { await saveProfile({ language: S.lang }); } catch (e) { /* keep local choice */ } }
+      after ? after() : render();
+    }));
+  }
+  function checkItem(a) {
+    return `<button type="button" class="check ${a.is_done ? 'done' : ''}" data-action="${a.id}"><span class="box" aria-hidden="true">${a.is_done ? '✓' : ''}</span><span class="txt">${esc(a.text)}</span></button>`;
+  }
+  async function toggleAction(id, btn) {
+    const done = !btn.classList.contains('done');
+    btn.classList.toggle('done', done); btn.querySelector('.box').textContent = done ? '✓' : '';
+    const { error } = await sb.from('action_items').update({ is_done: done, done_at: done ? new Date().toISOString() : null }).eq('id', id);
+    if (error) { toast(t('errorGeneric')); btn.classList.toggle('done', !done); return; }
+    if (S.readingsCache) S.readingsCache.forEach(r => r.action_items.forEach(a => { if (a.id === id) a.is_done = done; }));
+  }
+  function bindChecks(root) {
+    root.querySelectorAll('[data-action]').forEach(b => b.addEventListener('click', () => toggleAction(b.dataset.action, b)));
+  }
+  function cardBlock(rc, idx, animate) {
+    const c = S.cardById[rc.card_id]; if (!c) return '';
+    const rev = rc.is_reversed;
+    const spread = S.spreads.find(s => s.id === rc._spread);
+    const pos = rc.position_label_local || rc.position_label || '';
+    return `<div class="rcard ${animate ? 'flip-in' : ''}" style="${animate ? `animation-delay:${idx * 0.15}s` : ''}">
+      <div class="img ${rev ? 'rev' : ''}" style="background-image:url('${imgUrl(c.id)}')" role="img" aria-label="${esc(L(c, 'name'))}"></div>
+      <div>
+        ${pos ? `<div class="pos">${esc(pos)}</div>` : ''}
+        <div class="name">${esc(L(c, 'name'))}</div>
+        <span class="orient ${rev ? 'rev' : ''}">${esc(rev ? t('reversed') : t('upright'))}</span>
+        <div class="kw">${esc(L(c, rev ? 'keywords_rev' : 'keywords_up'))}</div>
+        <div class="meaning">${esc(L(c, rev ? 'meaning_rev' : 'meaning_up'))}</div>
+      </div></div>`;
+  }
+  function positionLabel(spreadId, position) {
+    const sp = S.spreads.find(s => s.id === spreadId); if (!sp) return '';
+    const p = sp.positions.find(x => x.position === position); if (!p) return '';
+    return p['label_' + S.lang] || p.label_en;
+  }
+
+  // ---------- screens ----------
+  function screenSignIn() {
+    noTabs();
+    $app.innerHTML = `
+      <div class="hero stack">
+        <div class="moon" aria-hidden="true"></div>
+        <div class="logo">Sors</div>
+        <p class="muted">${esc(t('tagline'))}</p>
+        <div><span class="badge">${esc(t('beta'))}</span></div>
+      </div>
+      <form id="f" class="stack" style="margin-top:32px" novalidate>
+        <label class="field"><span>${esc(t('emailLabel'))}</span>
+          <input id="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="${esc(t('emailPh'))}" required></label>
+        <button class="btn" id="go" type="submit">${esc(t('sendLink'))}</button>
+        ${langSeg('lang')}
+      </form>`;
+    bindLangSeg('lang');
+    document.getElementById('f').addEventListener('submit', async e => {
+      e.preventDefault();
+      const email = document.getElementById('email').value.trim();
+      if (!/^\S+@\S+\.\S+$/.test(email)) { document.getElementById('email').focus(); return; }
+      const btn = document.getElementById('go'); btn.disabled = true; btn.textContent = t('sending');
+      const redirect = location.origin + location.pathname;
+      const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: redirect } });
+      if (error) { console.error(error); toast(t('linkError')); btn.disabled = false; btn.textContent = t('sendLink'); return; }
+      screenCheckEmail(email);
+    });
+  }
+  function screenCheckEmail(email) {
+    noTabs();
+    $app.innerHTML = `
+      <div class="hero stack">
+        <div class="moon" aria-hidden="true"></div>
+        <h1>${esc(t('checkEmail'))}</h1>
+        <p class="muted">${esc(t('checkEmailBody', { email }))}</p>
+        <button class="link" id="other" type="button">${esc(t('useOther'))}</button>
+      </div>`;
+    document.getElementById('other').addEventListener('click', screenSignIn);
+  }
+
+  function screenOnboarding() {
+    noTabs();
+    let chosen = (S.profile && S.profile.reader_persona) || 'tom';
+    $app.innerHTML = `
+      <div class="stack">
+        <div class="topbar"><span class="logo-sm">Sors</span><span class="badge">${esc(t('beta'))}</span></div>
+        <h1>${esc(t('welcome'))}</h1>
+        <p class="muted">${esc(t('onbIntro'))}</p>
+        <label class="field"><span>${esc(t('birthday'))}</span>
+          <input id="bday" type="date" max="${new Date().toISOString().slice(0, 10)}" value="${esc((S.profile && S.profile.birth_date) || '')}"></label>
+        <p class="muted small" style="margin-top:6px">${esc(t('birthdayHelp'))}</p>
+        <h3>${esc(t('chooseReader'))}</h3>
+        <div class="choices two" id="personas">
+          ${['tom', 'jasper'].map(p => `<button type="button" class="choice persona ${chosen === p ? 'selected' : ''}" data-p="${p}">
+            <span class="avatar" aria-hidden="true">${personaEmoji(p)}</span><span class="title">${personaName(p)}</span><span class="sub">${esc(t(p + 'Desc'))}</span></button>`).join('')}
+        </div>
+        <h3>${esc(t('language'))}</h3>
+        ${langSeg('lang')}
+        <button class="btn" id="cont" type="button">${esc(t('continue'))}</button>
+        <button class="link" id="skip" type="button" style="display:block;margin:0 auto">${esc(t('skip'))}</button>
+      </div>`;
+    const keep = () => ({ bday: document.getElementById('bday').value });
+    document.querySelectorAll('#personas .choice').forEach(b => b.addEventListener('click', () => {
+      chosen = b.dataset.p; document.querySelectorAll('#personas .choice').forEach(x => x.classList.toggle('selected', x === b));
+    }));
+    bindLangSeg('lang', () => { const k = keep(); S.profile.reader_persona = chosen; S.profile.birth_date = k.bday || null; screenOnboarding(); });
+    const finish = async withData => {
+      try {
+        const patch = { reader_persona: chosen, language: S.lang };
+        if (withData) { const b = document.getElementById('bday').value; if (b) patch.birth_date = b; }
+        await saveProfile(patch);
+        localStorage.setItem('sors-onboarded-' + S.session.user.id, '1');
+        go('#/home');
+      } catch (e) { console.error(e); toast(t('errorGeneric')); }
+    };
+    document.getElementById('cont').addEventListener('click', () => finish(true));
+    document.getElementById('skip').addEventListener('click', () => finish(false));
+  }
+
+  async function screenHome() {
+    tabs('home'); loading();
+    const readings = S.readingsCache || await loadReadings();
+    const sign = signFor(S.profile.birth_date);
+    const open = []; readings.forEach(r => r.action_items.forEach(a => { if (!a.is_done) open.push(a); }));
+    const last = readings[0];
+    $app.innerHTML = `
+      <div class="stack">
+        <div class="topbar"><span class="logo-sm">Sors</span><span class="badge">${esc(t('beta'))}</span></div>
+        <div class="hello-card">
+          <div class="stars" aria-hidden="true">✦ ✧</div>
+          <h2>${esc(t('hello'))}</h2>
+          ${sign ? `<div class="sign"><span aria-hidden="true">${sign[4]}</span><span>${esc(t('yourSign'))}: ${esc(S.lang === 'th' ? sign[3] : sign[2])}</span></div>` : ''}
+          <button class="btn gold" id="start" type="button">${esc(t('startReading'))}</button>
+        </div>
+        <div class="panel">
+          <h3>${esc(t('openActions'))}</h3>
+          <div id="acts" style="margin-top:8px">${open.length ? open.slice(0, 6).map(checkItem).join('') : `<p class="muted small" style="padding:8px 0">${esc(t('noActions'))}</p>`}</div>
+        </div>
+        ${last ? `<div class="stack-sm"><div class="row between"><h3>${esc(t('lastReading'))}</h3><a class="link" href="#/journal">${esc(t('seeAll'))}</a></div>${journalItem(last)}</div>` : ''}
+      </div>`;
+    document.getElementById('start').addEventListener('click', () => { S.read = null; go('#/read'); });
+    bindChecks($app);
+    bindJournalItems();
+  }
+
+  // ----- read flow -----
+  function newRead() { return { step: 'topic', topic: null, question: '', spread: null, deck: [], picks: [], saved: false, actions: [] }; }
+  function shuffledDeck() {
+    const ids = S.cards.map(c => c.id);
+    for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+    return ids.map(id => ({ id, rev: Math.random() < cfg.reversedChance }));
+  }
+  function stepHeader(stepNo) {
+    return `<div class="topbar">
+      ${stepNo > 1 ? `<button class="backbtn" id="back" type="button">‹ ${esc(t('back'))}</button>` : '<span class="logo-sm">Sors</span>'}
+      <div class="progress" aria-hidden="true">${[1, 2, 3, 4].map(i => `<i class="${i <= stepNo ? 'on' : ''}"></i>`).join('')}</div></div>`;
+  }
+  function screenRead() {
+    if (!S.read) S.read = newRead();
+    const R = S.read;
+    if (R.step === 'topic') {
+      tabs('read');
+      const topics = [['love', '♡'], ['work', '✦'], ['education', '✎'], ['general', '☾']];
+      $app.innerHTML = `<div class="stack">${stepHeader(1)}<h1>${esc(t('stepTopic'))}</h1>
+        <div class="choices">${topics.map(([k, ic]) => `<button type="button" class="choice" data-k="${k}"><span class="row"><span class="icon" aria-hidden="true">${ic}</span><span class="title">${esc(t(k))}</span></span><span class="sub">${esc(t(k + 'Sub'))}</span></button>`).join('')}</div></div>`;
+      $app.querySelectorAll('.choice').forEach(b => b.addEventListener('click', () => { R.topic = b.dataset.k; R.step = 'question'; screenRead(); }));
+    } else if (R.step === 'question') {
+      tabs('read');
+      $app.innerHTML = `<div class="stack">${stepHeader(2)}<h1>${esc(t('stepQuestion'))}</h1>
+        <span class="chip">${esc(t(R.topic))}</span>
+        <textarea id="q" maxlength="300" placeholder="${esc(t('questionPh'))}">${esc(R.question)}</textarea>
+        <p class="muted small">${esc(t('questionHelp'))}</p>
+        <button class="btn" id="next" type="button">${esc(t('next'))}</button></div>`;
+      document.getElementById('back').addEventListener('click', () => { R.question = document.getElementById('q').value; R.step = 'topic'; screenRead(); });
+      document.getElementById('next').addEventListener('click', () => { R.question = document.getElementById('q').value.trim(); R.step = 'spread'; screenRead(); });
+    } else if (R.step === 'spread') {
+      tabs('read');
+      const subs = { 'one-card': 'spreadSub_one', 'three-card': 'spreadSub_three', 'celtic-cross': 'spreadSub_celtic' };
+      $app.innerHTML = `<div class="stack">${stepHeader(3)}<h1>${esc(t('stepSpread'))}</h1>
+        <div class="choices">${S.spreads.map(s => `<button type="button" class="choice" data-k="${s.id}"><span class="row between" style="width:100%"><span class="title">${esc(L(s, 'name'))}</span><span class="chip">${esc(t('cards' + s.card_count))}</span></span><span class="sub">${esc(t(subs[s.id]))}</span></button>`).join('')}</div></div>`;
+      document.getElementById('back').addEventListener('click', () => { R.step = 'question'; screenRead(); });
+      $app.querySelectorAll('.choice').forEach(b => b.addEventListener('click', () => { R.spread = b.dataset.k; R.deck = shuffledDeck(); R.picks = []; R.step = 'draw'; screenRead(); }));
+    } else if (R.step === 'draw') {
+      screenDraw();
+    } else if (R.step === 'reveal') {
+      screenReveal();
+    }
+  }
+  function screenDraw() {
+    const R = S.read; tabs('read');
+    const sp = S.spreads.find(s => s.id === R.spread); const need = sp.card_count;
+    $app.innerHTML = `<div class="stack">${stepHeader(4)}<h1>${esc(t('stepDraw'))}</h1>
+      <p class="muted">${esc(t('drawHelp', { n: need }))}</p>
+      <div class="fan-wrap" id="fan" aria-label="Deck"></div>
+      <p class="fan-status" id="status"></p>
+      <button class="btn gold" id="reveal" type="button" disabled>${esc(t('reveal'))}</button>
+      <button class="btn ghost" id="shuffle" type="button">${esc(t('shuffle'))}</button></div>`;
+    document.getElementById('back').addEventListener('click', () => { R.step = 'spread'; screenRead(); });
+    const fan = document.getElementById('fan');
+    const n = R.deck.length; const span = 110; // degrees
+    const width = fan.clientWidth || 360;
+    const radius = Math.min(230, Math.max(170, (width / 2 - 26) / Math.sin((span / 2) * Math.PI / 180)));
+    const frag = document.createDocumentFragment();
+    R.deck.forEach((card, i) => {
+      const a = -span / 2 + (span * i) / (n - 1);
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'fan-card';
+      b.style.backgroundImage = S.backUrl ? `url('${S.backUrl}')` : '';
+      b.style.transformOrigin = `50% ${radius}px`;
+      b.dataset.i = i; b.dataset.a = a;
+      b.setAttribute('aria-label', 'Card ' + (i + 1));
+      frag.appendChild(b);
+    });
+    fan.appendChild(frag);
+    fan.style.height = (radius * (1 - Math.cos((span / 2) * Math.PI / 180)) + 82 + 28) + 'px';
+    const paint = () => {
+      fan.querySelectorAll('.fan-card').forEach(b => {
+        const i = +b.dataset.i; const pi = R.picks.indexOf(i);
+        b.classList.toggle('picked', pi >= 0);
+        b.style.transform = `rotate(${b.dataset.a}deg)` + (pi >= 0 ? ' translateY(-22px)' : '');
+        b.style.zIndex = pi >= 0 ? 100 + pi : i;
+        b.innerHTML = pi >= 0 ? `<span class="num">${pi + 1}</span>` : '';
+      });
+      document.getElementById('status').textContent = t('picked', { a: R.picks.length, b: need });
+      document.getElementById('reveal').disabled = R.picks.length !== need;
+    };
+    fan.addEventListener('click', e => {
+      const b = e.target.closest('.fan-card'); if (!b) return;
+      const i = +b.dataset.i; const at = R.picks.indexOf(i);
+      if (at >= 0) R.picks.splice(at, 1);
+      else if (R.picks.length < need) { R.picks.push(i); if (navigator.vibrate) navigator.vibrate(8); }
+      paint();
+    });
+    paint();
+    document.getElementById('shuffle').addEventListener('click', () => { R.deck = shuffledDeck(); R.picks = []; screenDraw(); });
+    document.getElementById('reveal').addEventListener('click', () => { R.step = 'reveal'; R.revealed = true; window.scrollTo(0, 0); screenRead(); });
+  }
+  function drawnCards() {
+    const R = S.read;
+    return R.picks.map((di, k) => ({ position: k + 1, card_id: R.deck[di].id, is_reversed: R.deck[di].rev, position_label: positionLabel(R.spread, k + 1) }));
+  }
+  function screenReveal() {
+    const R = S.read; tabs('read');
+    const drawn = drawnCards();
+    const p = persona();
+    $app.innerHTML = `<div class="stack">
+      <div class="topbar"><span class="logo-sm">Sors</span><span class="chip">${esc(t(R.topic))}</span></div>
+      ${R.question ? `<h2>${esc(R.question)}</h2>` : ''}
+      <div class="reader-bubble"><div class="avatar" aria-hidden="true">${personaEmoji(p)}</div><div class="bubble"><b>${esc(t('readerSays', { name: personaName(p) }))}</b><br>${esc(t(p + 'Intro'))}</div></div>
+      <div class="panel">${drawn.map((d, i) => cardBlock(d, i, !R.animated)).join('')}</div>
+      <p class="note">${esc(t('placeholderNote'))}</p>
+      <div class="panel stack-sm">
+        <h3>${esc(t('actionsTitle'))}</h3>
+        <p class="muted small">${esc(t('actionsHelp'))}</p>
+        <div id="acts">${R.actions.map((a, i) => `<div class="check"><span class="box" aria-hidden="true"></span><span class="txt">${esc(a)}</span><button class="rm" data-rm="${i}" type="button" aria-label="Remove">✕</button></div>`).join('')}</div>
+        <form class="add-row" id="addf"><input id="act" type="text" maxlength="140" placeholder="${esc(t('actionPh'))}"><button class="btn" type="submit">${esc(t('add'))}</button></form>
+      </div>
+      <button class="btn gold" id="save" type="button">${esc(t('saveReading'))}</button></div>`;
+    R.animated = true;
+    document.getElementById('addf').addEventListener('submit', e => {
+      e.preventDefault(); const v = document.getElementById('act').value.trim(); if (!v) return;
+      R.actions.push(v); screenReveal(); const el = document.getElementById('act'); el && el.focus();
+    });
+    $app.querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', () => { R.actions.splice(+b.dataset.rm, 1); screenReveal(); }));
+    document.getElementById('save').addEventListener('click', saveReading);
+  }
+  async function saveReading() {
+    const R = S.read; const btn = document.getElementById('save');
+    const pending = document.getElementById('act').value.trim(); if (pending) R.actions.push(pending);
+    btn.disabled = true; btn.textContent = t('saving');
+    try {
+      const { data: reading, error } = await sb.from('readings').insert({ topic: R.topic, question: R.question || null, spread: R.spread }).select().single();
+      if (error) throw error;
+      const rows = drawnCards().map(d => ({ ...d, reading_id: reading.id, position_label: positionLabel(R.spread, d.position) }));
+      const { error: e2 } = await sb.from('reading_cards').insert(rows); if (e2) throw e2;
+      if (R.actions.length) {
+        const { error: e3 } = await sb.from('action_items').insert(R.actions.map(text => ({ text, reading_id: reading.id, source: 'user' })));
+        if (e3) throw e3;
+      }
+      S.read = null; S.readingsCache = null;
+      toast(t('saved'));
+      go('#/journal/' + reading.id);
+    } catch (e) { console.error(e); toast(t('errorGeneric')); btn.disabled = false; btn.textContent = t('saveReading'); }
+  }
+
+  // ----- journal -----
+  function journalItem(r) {
+    return `<button type="button" class="jitem" data-open="${r.id}">
+      <div class="meta"><span class="date">${esc(fmtDate(r.created_at))} · ${esc(t(r.topic))}</span><span class="chip ${r.outcome}">${esc(t(r.outcome))}</span></div>
+      <div class="q">${esc(r.question || t('noQuestion'))}</div>
+      <div class="thumbs">${r.reading_cards.map(c => `<span class="${c.is_reversed ? 'rev' : ''}" style="background-image:url('${imgUrl(c.card_id)}')"></span>`).join('')}</div></button>`;
+  }
+  function bindJournalItems() { $app.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => go('#/journal/' + b.dataset.open))); }
+  async function screenJournal() {
+    tabs('journal'); loading();
+    const readings = await loadReadings();
+    $app.innerHTML = `<div class="stack"><div class="topbar"><span class="logo-sm">Sors</span></div><h1>${esc(t('journal'))}</h1>
+      <div>${readings.length ? readings.map(journalItem).join('') : `<div class="panel center"><p class="muted">${esc(t('journalEmpty'))}</p></div>`}</div></div>`;
+    bindJournalItems();
+  }
+  async function screenEntry(id) {
+    tabs('journal'); loading();
+    const readings = S.readingsCache || await loadReadings();
+    const r = readings.find(x => x.id === id);
+    if (!r) { go('#/journal'); return; }
+    $app.innerHTML = `<div class="stack">
+      <div class="topbar"><button class="backbtn" id="back" type="button">‹ ${esc(t('journal'))}</button><span class="chip">${esc(t(r.topic))}</span></div>
+      <p class="muted small">${esc(fmtDate(r.created_at))} · ${esc(L(S.spreads.find(s => s.id === r.spread) || { name_en: '' }, 'name'))}</p>
+      <h2>${esc(r.question || t('noQuestion'))}</h2>
+      <div class="panel">${r.reading_cards.map((c, i) => cardBlock({ ...c, position_label: positionLabel(r.spread, c.position) || c.position_label }, i, false)).join('')}</div>
+      <div class="panel stack-sm">
+        <h3>${esc(t('didItHappen'))}</h3>
+        <div class="outcomes" id="outs">${['pending', 'came_true', 'partly', 'did_not'].map(o => `<button type="button" data-o="${o}" class="${r.outcome === o ? 'on' : ''}">${esc(t(o))}</button>`).join('')}</div>
+        <textarea id="note" maxlength="500" placeholder="${esc(t('outcomeNotePh'))}">${esc(r.outcome_note || '')}</textarea>
+        <button class="btn ghost" id="savenote" type="button">${esc(t('saveNote'))}</button>
+      </div>
+      <div class="panel stack-sm">
+        <h3>${esc(t('steps'))}</h3>
+        <div id="acts">${r.action_items.map(checkItem).join('')}</div>
+        <form class="add-row" id="addf"><input id="act" type="text" maxlength="140" placeholder="${esc(t('actionPh'))}"><button class="btn" type="submit">${esc(t('add'))}</button></form>
+      </div>
+      <button class="btn danger" id="del" type="button">${esc(t('deleteReading'))}</button></div>`;
+    document.getElementById('back').addEventListener('click', () => go('#/journal'));
+    bindChecks($app);
+    $app.querySelectorAll('#outs button').forEach(b => b.addEventListener('click', async () => {
+      const o = b.dataset.o;
+      const { error } = await sb.from('readings').update({ outcome: o, outcome_at: o === 'pending' ? null : new Date().toISOString() }).eq('id', r.id);
+      if (error) { toast(t('errorGeneric')); return; }
+      r.outcome = o; $app.querySelectorAll('#outs button').forEach(x => x.classList.toggle('on', x === b)); toast(t('savedShort'));
+    }));
+    document.getElementById('savenote').addEventListener('click', async () => {
+      const note = document.getElementById('note').value.trim();
+      const { error } = await sb.from('readings').update({ outcome_note: note || null }).eq('id', r.id);
+      if (error) { toast(t('errorGeneric')); return; }
+      r.outcome_note = note; toast(t('savedShort'));
+    });
+    document.getElementById('addf').addEventListener('submit', async e => {
+      e.preventDefault(); const v = document.getElementById('act').value.trim(); if (!v) return;
+      const { data, error } = await sb.from('action_items').insert({ text: v, reading_id: r.id, source: 'user' }).select().single();
+      if (error) { toast(t('errorGeneric')); return; }
+      r.action_items.push(data); screenEntry(id);
+    });
+    const del = document.getElementById('del');
+    del.addEventListener('click', async () => {
+      if (!del.classList.contains('armed')) { del.classList.add('armed'); del.textContent = t('confirmDelete'); return; }
+      const { error } = await sb.from('readings').delete().eq('id', r.id);
+      if (error) { toast(t('errorGeneric')); return; }
+      S.readingsCache = null; toast(t('deleted')); go('#/journal');
+    });
+  }
+
+  // ----- profile -----
+  function screenProfile() {
+    tabs('profile');
+    const p = S.profile; const sign = signFor(p.birth_date);
+    $app.innerHTML = `<div class="stack">
+      <div class="topbar"><span class="logo-sm">Sors</span><span class="badge">${esc(t('beta'))}</span></div>
+      <h1>${esc(t('profile'))}</h1>
+      <div class="panel stack-sm"><span class="muted small">${esc(t('email'))}</span><p>${esc(S.session.user.email)}</p></div>
+      <div class="panel stack-sm">
+        <label class="field"><span>${esc(t('birthday'))}</span><input id="bday" type="date" max="${new Date().toISOString().slice(0, 10)}" value="${esc(p.birth_date || '')}"></label>
+        ${sign ? `<p class="muted small">${sign[4]} ${esc(S.lang === 'th' ? sign[3] : sign[2])}</p>` : ''}
+        <button class="btn ghost" id="savebday" type="button">${esc(t('save'))}</button>
+      </div>
+      <div class="panel stack-sm"><h3>${esc(t('reader'))}</h3>
+        <div class="choices two" id="personas">${['tom', 'jasper'].map(x => `<button type="button" class="choice persona ${persona() === x ? 'selected' : ''}" data-p="${x}"><span class="avatar" aria-hidden="true">${personaEmoji(x)}</span><span class="title">${personaName(x)}</span></button>`).join('')}</div></div>
+      <div class="panel stack-sm"><h3>${esc(t('language'))}</h3>${langSeg('lang')}</div>
+      <button class="btn ghost" id="out" type="button">${esc(t('signOut'))}</button>
+      <button class="btn danger" id="delall" type="button">${esc(t('deleteAll'))}</button>
+      <p class="note">Sors beta · Nox Studio</p></div>`;
+    bindLangSeg('lang');
+    document.getElementById('savebday').addEventListener('click', async () => {
+      try { await saveProfile({ birth_date: document.getElementById('bday').value || null }); toast(t('savedShort')); screenProfile(); } catch (e) { toast(t('errorGeneric')); }
+    });
+    $app.querySelectorAll('#personas .choice').forEach(b => b.addEventListener('click', async () => {
+      try { await saveProfile({ reader_persona: b.dataset.p }); $app.querySelectorAll('#personas .choice').forEach(x => x.classList.toggle('selected', x === b)); toast(t('savedShort')); } catch (e) { toast(t('errorGeneric')); }
+    }));
+    document.getElementById('out').addEventListener('click', async () => { await sb.auth.signOut(); S.profile = null; S.readingsCache = null; location.hash = ''; render(); });
+    const del = document.getElementById('delall');
+    del.addEventListener('click', async () => {
+      if (!del.classList.contains('armed')) { del.classList.add('armed'); del.textContent = t('confirmDeleteAll'); return; }
+      const { error } = await sb.from('readings').delete().eq('user_id', S.session.user.id);
+      const { error: e2 } = await sb.from('action_items').delete().eq('user_id', S.session.user.id);
+      if (error || e2) { toast(t('errorGeneric')); return; }
+      S.readingsCache = null; toast(t('allDeleted')); screenProfile();
+    });
+  }
+
+  // ---------- router ----------
+  let rendering = false;
+  async function render() {
+    if (rendering) return; rendering = true;
+    try {
+      document.documentElement.lang = S.lang;
+      if (!S.session) { screenSignIn(); return; }
+      if (!S.profile || !S.cards.length) { noTabs(); loading(); await Promise.all([loadProfile(), loadStatic()]); }
+      const onboarded = S.profile.birth_date || S.profile.reader_persona || localStorage.getItem('sors-onboarded-' + S.session.user.id);
+      const h = location.hash || '#/home';
+      if (!onboarded) { screenOnboarding(); return; }
+      if (h.startsWith('#/read')) screenRead();
+      else if (h.startsWith('#/journal/')) await screenEntry(h.split('/')[2]);
+      else if (h.startsWith('#/journal')) await screenJournal();
+      else if (h.startsWith('#/profile')) screenProfile();
+      else await screenHome();
+    } catch (e) {
+      console.error(e);
+      $app.innerHTML = `<div class="hero stack"><h2>${esc(t('errorGeneric'))}</h2><button class="btn" type="button" onclick="location.reload()">↻</button></div>`;
+    } finally { rendering = false; }
+  }
+  window.addEventListener('hashchange', () => { if (!location.hash.includes('access_token')) render(); });
+
+  // ---------- start ----------
+  document.documentElement.lang = S.lang;
+  sb.auth.onAuthStateChange((event, session) => {
+    const had = !!S.session; S.session = session;
+    if (event === 'SIGNED_IN' && !had) {
+      if (location.hash.includes('access_token') || location.hash.includes('error')) history.replaceState(null, '', location.pathname + '#/home');
+      render();
+    }
+    if (event === 'SIGNED_OUT') { S.profile = null; render(); }
+  });
+  sb.auth.getSession().then(({ data }) => {
+    S.session = data.session;
+    if (location.hash.includes('access_token')) history.replaceState(null, '', location.pathname + '#/home');
+    if (location.hash.includes('error_description')) {
+      const msg = decodeURIComponent((location.hash.match(/error_description=([^&]+)/) || [])[1] || '').replace(/\+/g, ' ');
+      history.replaceState(null, '', location.pathname); if (msg) setTimeout(() => toast(msg), 300);
+    }
+    render();
+  });
+})();
