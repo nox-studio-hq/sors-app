@@ -77,7 +77,9 @@ window.SORS_I18N = {
     noQuestion: 'No question written',
     errorGeneric: 'Something went wrong. Please try again.',
     beta: 'Beta',
-    placeholderNote: 'Card meanings are a first draft and will be updated.'
+    placeholderNote: 'Card meanings are a first draft and will be updated.',
+    edit: 'Edit', done: 'Done', delete: 'Delete', sure: 'Sure?',
+    deleteHistory: 'Delete all history'
   },
   th: {
     tagline: 'บันทึกไพ่ทาโรต์เพื่อการเติบโต ไม่ใช่แค่รอโชคชะตา',
@@ -157,7 +159,9 @@ window.SORS_I18N = {
     noQuestion: 'ไม่ได้เขียนคำถามไว้',
     errorGeneric: 'มีบางอย่างผิดพลาด ลองใหม่อีกครั้งนะ',
     beta: 'เบต้า',
-    placeholderNote: 'ความหมายไพ่เป็นฉบับร่างแรก และจะปรับปรุงต่อไป'
+    placeholderNote: 'ความหมายไพ่เป็นฉบับร่างแรก และจะปรับปรุงต่อไป',
+    edit: 'แก้ไข', done: 'เสร็จ', delete: 'ลบ', sure: 'ยืนยัน?',
+    deleteHistory: 'ลบประวัติทั้งหมด'
   }
 };
 

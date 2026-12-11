@@ -403,12 +403,89 @@
       <div class="thumbs">${r.reading_cards.map(c => `<span class="${c.is_reversed ? 'rev' : ''}" style="background-image:url('${imgUrl(c.card_id)}')"></span>`).join('')}</div></button>`;
   }
   function bindJournalItems() { $app.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => go('#/journal/' + b.dataset.open))); }
-  async function screenJournal() {
-    tabs('journal'); loading();
-    const readings = await loadReadings();
-    $app.innerHTML = `<div class="stack"><div class="topbar"><span class="logo-sm">Sors</span></div><h1>${esc(t('journal'))}</h1>
-      <div>${readings.length ? readings.map(journalItem).join('') : `<div class="panel center"><p class="muted">${esc(t('journalEmpty'))}</p></div>`}</div></div>`;
-    bindJournalItems();
+  // Swipe left on a journal entry to reveal Delete (iPhone Mail style)
+  function bindSwipes() {
+    const OPEN = -96; let openEl = null;
+    const setX = (fg, x, anim) => { fg.style.transition = anim ? 'transform 0.2s ease' : 'none'; fg.style.transform = `translateX(${x}px)`; };
+    const close = el => { if (el) { setX(el.querySelector('.swipe-fg'), 0, true); el.classList.remove('open'); } if (openEl === el) openEl = null; };
+    $app.querySelectorAll('.swipe').forEach(sw => {
+      const fg = sw.querySelector('.swipe-fg');
+      let x0 = 0, y0 = 0, base = 0, dx = 0, dragging = false, decided = false, moved = false;
+      fg.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        x0 = e.clientX; y0 = e.clientY; base = sw.classList.contains('open') ? OPEN : 0; dx = 0; dragging = true; decided = false; moved = false;
+      });
+      fg.addEventListener('pointermove', e => {
+        if (!dragging) return;
+        const mx = e.clientX - x0, my = e.clientY - y0;
+        if (!decided) {
+          if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
+          decided = true;
+          if (Math.abs(my) > Math.abs(mx)) { dragging = false; return; } // vertical scroll wins
+          if (openEl && openEl !== sw) close(openEl);
+          try { fg.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+        }
+        moved = true; dx = mx;
+        setX(fg, Math.max(OPEN - 24, Math.min(0, base + dx)), false);
+      });
+      const end = () => {
+        if (!dragging) return; dragging = false;
+        if (!moved) return;
+        const x = base + dx;
+        if (x < OPEN / 2) { setX(fg, OPEN, true); sw.classList.add('open'); openEl = sw; } else close(sw);
+      };
+      fg.addEventListener('pointerup', end); fg.addEventListener('pointercancel', end);
+      fg.querySelector('[data-open]').addEventListener('click', e => {
+        if (moved) { moved = false; e.preventDefault(); return; }
+        if (sw.classList.contains('open')) { close(sw); return; }
+        if (openEl) { close(openEl); return; }
+        go('#/journal/' + sw.dataset.id);
+      });
+      sw.querySelector('[data-sdel]').addEventListener('click', async () => {
+        const id = sw.dataset.id;
+        const { error } = await sb.from('readings').delete().eq('id', id);
+        if (error) { toast(t('errorGeneric')); close(sw); return; }
+        S.readingsCache = (S.readingsCache || []).filter(r => r.id !== id);
+        sw.style.transition = 'opacity 0.2s, max-height 0.25s'; sw.style.maxHeight = sw.offsetHeight + 'px';
+        requestAnimationFrame(() => { sw.style.opacity = '0'; sw.style.maxHeight = '0px'; });
+        setTimeout(() => { toast(t('deleted')); screenJournal(true); }, 260);
+      });
+    });
+  }
+  let journalEditing = false;
+  async function screenJournal(skipLoad) {
+    tabs('journal');
+    let readings = S.readingsCache;
+    if (!skipLoad || !readings) { loading(); readings = await loadReadings(); }
+    if (!readings.length) journalEditing = false;
+    const item = r => journalEditing
+      ? `<div class="jedit">${journalItem(r)}<button type="button" class="jdel" data-del="${r.id}" aria-label="${esc(t('deleteReading'))}">${esc(t('delete'))}</button></div>`
+      : `<div class="swipe" data-id="${r.id}"><button type="button" class="swipe-del" data-sdel="${r.id}" tabindex="-1">${esc(t('delete'))}</button><div class="swipe-fg">${journalItem(r)}</div></div>`;
+    $app.innerHTML = `<div class="stack">
+      <div class="topbar"><span class="logo-sm">Sors</span>${readings.length ? `<button type="button" class="textbtn" id="edit">${esc(journalEditing ? t('done') : t('edit'))}</button>` : ''}</div>
+      <h1>${esc(t('journal'))}</h1>
+      <div>${readings.length ? readings.map(item).join('') : `<div class="panel center"><p class="muted">${esc(t('journalEmpty'))}</p></div>`}</div>
+      ${journalEditing ? `<button class="btn danger" id="delall" type="button">${esc(t('deleteHistory'))}</button>` : ''}</div>`;
+    const edit = document.getElementById('edit');
+    if (edit) edit.addEventListener('click', () => { journalEditing = !journalEditing; screenJournal(true); });
+    if (!journalEditing) { bindSwipes(); return; }
+    $app.querySelectorAll('.jedit .jitem').forEach(b => { b.disabled = true; });
+    $app.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async () => {
+      if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = t('sure'); return; }
+      const { error } = await sb.from('readings').delete().eq('id', b.dataset.del);
+      if (error) { toast(t('errorGeneric')); return; }
+      S.readingsCache = S.readingsCache.filter(r => r.id !== b.dataset.del);
+      toast(t('deleted')); screenJournal(true);
+    }));
+    const all = document.getElementById('delall');
+    all.addEventListener('click', async () => {
+      if (!all.classList.contains('armed')) { all.classList.add('armed'); all.textContent = t('confirmDeleteAll'); return; }
+      const uid = S.session.user.id;
+      const { error } = await sb.from('readings').delete().eq('user_id', uid);
+      const { error: e2 } = await sb.from('action_items').delete().eq('user_id', uid);
+      if (error || e2) { toast(t('errorGeneric')); return; }
+      S.readingsCache = []; journalEditing = false; toast(t('allDeleted')); screenJournal(true);
+    });
   }
   async function screenEntry(id) {
     tabs('journal'); loading();
@@ -428,12 +505,18 @@
       </div>
       <div class="panel stack-sm">
         <h3>${esc(t('steps'))}</h3>
-        <div id="acts">${r.action_items.map(checkItem).join('')}</div>
+        <div id="acts">${r.action_items.map(a => `<div class="check-row">${checkItem(a)}<button type="button" class="rm" data-rmact="${a.id}" aria-label="${esc(t('delete'))}">✕</button></div>`).join('')}</div>
         <form class="add-row" id="addf"><input id="act" type="text" maxlength="140" placeholder="${esc(t('actionPh'))}"><button class="btn" type="submit">${esc(t('add'))}</button></form>
       </div>
       <button class="btn danger" id="del" type="button">${esc(t('deleteReading'))}</button></div>`;
     document.getElementById('back').addEventListener('click', () => go('#/journal'));
     bindChecks($app);
+    $app.querySelectorAll('[data-rmact]').forEach(b => b.addEventListener('click', async () => {
+      const { error } = await sb.from('action_items').delete().eq('id', b.dataset.rmact);
+      if (error) { toast(t('errorGeneric')); return; }
+      r.action_items = r.action_items.filter(a => a.id !== b.dataset.rmact);
+      b.closest('.check-row').remove(); toast(t('deleted'));
+    }));
     $app.querySelectorAll('#outs button').forEach(b => b.addEventListener('click', async () => {
       const o = b.dataset.o;
       const { error } = await sb.from('readings').update({ outcome: o, outcome_at: o === 'pending' ? null : new Date().toISOString() }).eq('id', r.id);
