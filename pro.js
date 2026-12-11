@@ -13,6 +13,7 @@
     mode: 'Mode', modeReaderNow: 'You’re in reader mode (for fortune tellers).', modePersonalNow: 'You’re using your personal journal.',
     switchReader: 'Switch to reader mode', switchPersonal: 'Switch to personal journal',
     tabSessions: 'Sessions', tabClients: 'Clients', tabMyPage: 'My page', tabAccount: 'Account',
+    nameNeeded: 'Add a reader name to save your page.', backPersonal: 'Not now, back to my readings',
     setupTitle: 'Set up your reader page', setupIntro: 'This is what your clients see when they join a session.',
     myPage: 'My reader page', avatar: 'Avatar', readerName: 'Reader name', readerNamePh: 'e.g. Madame Nan',
     bio: 'About you', bioPh: 'A short intro: your style, experience, what clients can expect.',
@@ -51,6 +52,7 @@
     mode: 'โหมด', modeReaderNow: 'คุณอยู่ในโหมดหมอดู', modePersonalNow: 'คุณกำลังใช้สมุดบันทึกส่วนตัว',
     switchReader: 'เปลี่ยนเป็นโหมดหมอดู', switchPersonal: 'เปลี่ยนเป็นสมุดบันทึกส่วนตัว',
     tabSessions: 'เซสชัน', tabClients: 'ลูกค้า', tabMyPage: 'หน้าของฉัน', tabAccount: 'บัญชี',
+    nameNeeded: 'ใส่ชื่อหมอดูก่อนบันทึกนะคะ', backPersonal: 'ไว้ก่อน กลับไปดูดวงของฉัน',
     setupTitle: 'ตั้งค่าหน้าหมอดูของคุณ', setupIntro: 'นี่คือสิ่งที่ลูกค้าจะเห็นเมื่อเข้าร่วมเซสชัน',
     myPage: 'หน้าหมอดูของฉัน', avatar: 'รูปประจำตัว', readerName: 'ชื่อหมอดู', readerNamePh: 'เช่น แม่หมอนัน',
     bio: 'เกี่ยวกับคุณ', bioPh: 'แนะนำตัวสั้น ๆ: สไตล์ ประสบการณ์ และสิ่งที่ลูกค้าจะได้รับ',
@@ -149,7 +151,9 @@
             <form id="reqForm" class="stack-sm" hidden><textarea id="reqTxt" maxlength="1000" placeholder="${esc(t('customPh'))}"></textarea><button class="btn sm" type="submit">${esc(t('send'))}</button></form>`}</div>
         </div>
       </div>
+      <p class="field-err" id="nameErr" hidden>${esc(t('nameNeeded'))}</p>
       <button class="btn gold" id="save" type="button">${esc(t('saveProfile'))}</button>
+      ${isSetup ? `<button class="btn ghost" id="backPersonal" type="button">${esc(t('backPersonal'))}</button>` : ''}
     </div>`;
     $app.querySelectorAll('#avatars .emoji').forEach(b => b.addEventListener('click', () => { avatar = b.dataset.e; $app.querySelectorAll('#avatars .emoji').forEach(x => x.classList.toggle('on', x === b)); }));
     const toggle = (sel, set) => $app.querySelectorAll(sel + ' .tag').forEach(b => b.addEventListener('click', () => { const k = b.dataset.k; if (set.has(k)) set.delete(k); else set.add(k); b.classList.toggle('on', set.has(k)); }));
@@ -172,9 +176,11 @@
     }
     const useClassic = document.getElementById('useClassic');
     if (useClassic && !useClassic.disabled) useClassic.addEventListener('click', async () => { await A.saveProfile({ deck_theme: 'classic' }); screenMe(isSetup); });
+    const back = document.getElementById('backPersonal');
+    if (back) back.addEventListener('click', async () => { try { await A.saveProfile({ role: 'personal' }); go('#/home'); } catch (e) { toast(t('errorGeneric')); } });
     document.getElementById('save').addEventListener('click', async () => {
       const name = document.getElementById('dname').value.trim();
-      if (!name) { document.getElementById('dname').focus(); return; }
+      if (!name) { const err = document.getElementById('nameErr'); err.hidden = false; const f = document.getElementById('dname'); f.focus(); f.scrollIntoView({ block: 'center', behavior: 'smooth' }); toast(t('nameNeeded')); return; }
       try {
         await A.saveProfile({ display_name: name, bio: document.getElementById('bio').value.trim() || null, avatar_emoji: avatar,
           specialties: [...spec], languages: [...langs].length ? [...langs] : ['en'], deck_theme: 'classic', role: 'reader' });
@@ -598,7 +604,7 @@
 
   // ---------- router ----------
   async function route(h) {
-    if (!S.profile.display_name && !h.startsWith('#/pro/setup')) { go('#/pro/setup'); return; }
+    if (!S.profile.display_name && (h === '#/pro' || h === '#/pro/')) { go('#/pro/setup'); return; }
     const [path, query] = h.split('?'); const params = new URLSearchParams(query || '');
     if (!path.startsWith('#/pro/room/')) await leaveRoom();
     if (path === '#/pro/setup') return screenMe(true);

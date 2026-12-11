@@ -379,3 +379,5 @@ a.textbtn { text-decoration: none; }
 .chat .msg .bubble { max-width: 85%; }
 .waiting { padding: 12px 0; }
 .room .rcard .meaning b { color: var(--navy); font-weight: 600; }
+
+.field-err{color:#B3261E;font-size:14px;text-align:center;margin:0}
