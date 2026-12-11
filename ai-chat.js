@@ -31,7 +31,7 @@
 
   async function mount(slot, reading) {
     if (!slot) return;
-    const p = A.persona(); const name = A.personaName(p); const emoji = A.personaEmoji(p);
+    const p = A.persona(); const name = A.personaName(p); const emoji = A.personaAvatar(p);
     const st = { msgs: [], used: 0, limit: 10, configured: true, busy: false, blocked: '' };
     const [{ data: hist }, status] = await Promise.all([
       sb.from('ai_messages').select('id,role,content,created_at').eq('reading_id', reading.id).order('created_at'),

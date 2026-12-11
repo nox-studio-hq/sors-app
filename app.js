@@ -12,7 +12,7 @@
   const $toast = document.getElementById('toast');
 
   const S = {
-    session: null, profile: null, lang: localStorage.getItem('sors-lang') || 'en',
+    session: null, profile: null, lang: (() => { try { const v = localStorage.getItem('sors-lang'); if (v) return v; } catch (e) {} return /^th\b/i.test(navigator.language || '') ? 'th' : 'en'; })(),
     cards: [], cardById: {}, spreads: [], urls: {}, backUrl: '',
     read: null, readingsCache: null
   };
@@ -59,6 +59,7 @@
   const persona = () => (S.profile && S.profile.reader_persona) || 'tom';
   const personaName = p => (p === 'jasper' ? 'Jasper' : 'Tom');
   const personaEmoji = p => (p === 'jasper' ? '🐶' : '🐱');
+  const personaAvatar = p => `<img class="av-img" src="${p === 'jasper' ? 'jasper' : 'tom'}-avatar.webp" alt="" width="192" height="192" decoding="async">`;
   const imgUrl = cardId => S.urls[cardId + '.webp'] || '';
 
   // ---------- data ----------
@@ -187,7 +188,6 @@
         <label class="field"><span>${esc(t('emailLabel'))}</span>
           <input id="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="${esc(t('emailPh'))}" required></label>
         <button class="btn" id="go" type="submit">${esc(t('sendLink'))}</button>
-        ${langSeg('lang')}
       </form>`;
     bindLangSeg('lang');
     document.getElementById('f').addEventListener('submit', async e => {
@@ -235,10 +235,8 @@
         <p class="muted small" style="margin-top:-6px">${esc(t('changeLater'))}</p>
         <div class="choices two" id="personas">
           ${['tom', 'jasper'].map(p => `<button type="button" class="choice persona ${chosen === p ? 'selected' : ''}" data-p="${p}">
-            <span class="avatar" aria-hidden="true">${personaEmoji(p)}</span><span class="title">${personaName(p)}</span><span class="sub">${esc(t(p + 'Desc'))}</span></button>`).join('')}
+            <span class="avatar" aria-hidden="true">${personaAvatar(p)}</span><span class="title">${personaName(p)}</span><span class="sub">${esc(t(p + 'Desc'))}</span></button>`).join('')}
         </div>
-        <h3>${esc(t('language'))}</h3>
-        ${langSeg('lang')}
         <button class="btn" id="cont" type="button">${esc(t('continue'))}</button>
         <button class="link" id="skip" type="button" style="display:block;margin:0 auto">${esc(t('skip'))}</button>
       </div>`;
@@ -506,7 +504,7 @@
     const ch = R.chat; const p = persona(); const c = C(); const drawn = drawnCards();
     const bubble = (m, i) => {
       const last = i === ch.log.length - 1 || (i === ch.log.length - 2 && ch.log[ch.log.length - 1].who === 'reader');
-      if (m.who === 'reader') return `<div class="msg reader ${m._seen ? '' : 'pop'}"><div class="avatar" aria-hidden="true">${personaEmoji(p)}</div><div class="bubble">${esc(m.text)}</div></div>`;
+      if (m.who === 'reader') return `<div class="msg reader ${m._seen ? '' : 'pop'}"><div class="avatar" aria-hidden="true">${personaAvatar(p)}</div><div class="bubble">${esc(m.text)}</div></div>`;
       if (m.who === 'me') return `<div class="msg me ${m._seen ? '' : 'pop'}"><div class="bubble">${esc(m.text)}</div></div>`;
       const card = S.cardById[m.d.card_id];
       return `<div class="msg cardmsg ${m._seen ? '' : 'flip-in'}"><div class="cimg ${m.d.is_reversed ? 'rev' : ''}" style="background-image:url('${imgUrl(card.id)}')" role="img" aria-label="${esc(L(card, 'name'))}"></div>
@@ -609,7 +607,7 @@
     const done = steps.filter(a => a.is_done).length;
     const pct = steps.length ? Math.round(done / steps.length * 100) : 0;
     const R = 34, C2 = 2 * Math.PI * R;
-    const ring = `<svg viewBox="0 0 84 84" width="84" height="84" aria-hidden="true"><circle cx="42" cy="42" r="${R}" fill="none" stroke="#F4E7CF" stroke-width="10"/>
+    const ring = `<svg viewBox="0 0 84 84" width="84" height="84" aria-hidden="true"><circle cx="42" cy="42" r="${R}" fill="none" stroke="#E8D9BE" stroke-width="10"/>
       <circle cx="42" cy="42" r="${R}" fill="none" stroke="#F9A82B" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C2}" stroke-dashoffset="${C2 * (1 - pct / 100)}" transform="rotate(-90 42 42)"/></svg>`;
     const order = ['came_true', 'partly', 'did_not', 'pending'];
     const count = {}; order.forEach(o => { count[o] = readings.filter(r => r.outcome === o).length; });
@@ -753,11 +751,12 @@
         <button class="btn ghost" id="savebday" type="button">${esc(t('saveBirthday'))}</button>
       </div>
       <div class="panel stack-sm"><h3>${esc(t('reader'))}</h3>
-        <div class="choices two" id="personas">${['tom', 'jasper'].map(x => `<button type="button" class="choice persona ${persona() === x ? 'selected' : ''}" data-p="${x}"><span class="avatar" aria-hidden="true">${personaEmoji(x)}</span><span class="title">${personaName(x)}</span></button>`).join('')}</div></div>
-      <div class="panel stack-sm"><h3>${esc(t('language'))}</h3>${langSeg('lang')}</div>
+        <div class="choices two" id="personas">${['tom', 'jasper'].map(x => `<button type="button" class="choice persona ${persona() === x ? 'selected' : ''}" data-p="${x}"><span class="avatar" aria-hidden="true">${personaAvatar(x)}</span><span class="title">${personaName(x)}</span></button>`).join('')}</div></div>
       ${window.SORS_PRO ? `<div class="panel stack-sm"><h3>${esc(t('readerTools'))}</h3><p class="muted small">${esc(p.role === 'reader' ? t('readerToolsOn') : t('readerToolsOff'))}</p>
         ${p.role === 'reader' ? `<a class="btn ghost" href="#/pro/me">${esc(t('editReaderPage'))}</a>` : ''}
         <button class="btn ghost" id="mode" type="button">${esc(p.role === 'reader' ? t('turnOffReader') : t('turnOnReader'))}</button></div>` : ''}
+      <h2>${esc(t('settings'))}</h2>
+      <div class="panel stack-sm"><h3>${esc(t('language'))}</h3><p class="muted small">${esc(t('languageHelp'))}</p>${langSeg('lang')}</div>
       <button class="btn ghost" id="out" type="button">${esc(t('signOut'))}</button>
       <button class="btn danger" id="delall" type="button">${esc(t('deleteAll'))}</button>
       <p class="note">Sors beta · Nox Studio</p></div>`;
@@ -786,7 +785,7 @@
 
   // ---------- shared API for reader mode (pro.js) ----------
   window.SORS = { S, sb, t, esc, L, toast, go, tabs, noTabs, loading, journalItem, bindJournalItems, imgUrl, cardBlock, positionLabel, shuffledDeck,
-    saveProfile, loadStatic, setLang, langSeg, bindLangSeg, fmtDate, signFor, persona, personaName, personaEmoji,
+    saveProfile, loadStatic, setLang, langSeg, bindLangSeg, fmtDate, signFor, persona, personaName, personaEmoji, personaAvatar,
     $app, $tabbar, rerender: () => render() };
 
   // ---------- router ----------

@@ -1,6 +1,6 @@
 :root {
   /* Sors design system tokens (v0.5, Dec 11). Semantic names; old names kept as aliases below. */
-  --background: #FBF4E6;        /* cream.50 (warmer, Dec 11) */
+  --background: #FDF9F2;        /* cream.50 (warmer, Dec 11) */
   --surface-raised: #FFFFFF;
   --surface-overlay: #FFFFFF;
   --fill: #F4E7CF;              /* cream.100 */
@@ -32,10 +32,10 @@
   --tabbar-h: 64px;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
-  --font: 'Outfit', 'Mitr', system-ui, -apple-system, sans-serif;
+  --font: 'Outfit', 'IBM Plex Sans Thai Looped', system-ui, -apple-system, sans-serif;
   --display: 'Fraunces', Georgia, serif;
 }
-html[lang="th"] { --font: 'Mitr', 'Outfit', system-ui, sans-serif; }
+html[lang="th"] { --font: 'IBM Plex Sans Thai Looped', 'Outfit', system-ui, sans-serif; }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
@@ -62,7 +62,7 @@ h1, h2, h3 { margin: 0; line-height: 1.2; }
 h1 { font-family: var(--display); font-weight: 900; font-size: 32px; color: var(--navy); }
 h2 { font-family: var(--display); font-weight: 700; font-size: 24px; color: var(--navy); }
 h3 { font-size: 17px; font-weight: 600; color: var(--navy); }
-html[lang="th"] h1, html[lang="th"] h2 { font-family: 'Mitr', var(--display); font-weight: 500; }
+html[lang="th"] h1, html[lang="th"] h2 { font-family: 'Trirong', Georgia, serif; font-weight: 600; }
 p { margin: 0; }
 .muted { color: var(--muted); }
 .small { font-size: 14px; }
@@ -480,9 +480,9 @@ body { background: var(--background); color: var(--text-strong); line-height: 24
 h1 { font-family: var(--display); font-weight: 700; font-size: 32px; line-height: 40px; letter-spacing: -0.01em; color: var(--text-strong); }
 h2 { font-family: var(--display); font-weight: 700; font-size: 24px; line-height: 32px; letter-spacing: -0.01em; color: var(--text-strong); }
 h3 { font-size: 20px; font-weight: 600; line-height: 28px; color: var(--text-strong); }
-html[lang="th"] h1 { font-family: 'Mitr', sans-serif; font-weight: 500; font-size: 28px; line-height: 40px; letter-spacing: 0; }
-html[lang="th"] h2 { font-family: 'Mitr', sans-serif; font-weight: 500; font-size: 22px; line-height: 32px; letter-spacing: 0; }
-html[lang="th"] h3 { font-weight: 500; font-size: 18px; line-height: 28px; }
+html[lang="th"] h1 { font-family: 'Trirong', Georgia, serif; font-weight: 600; font-size: 28px; line-height: 40px; letter-spacing: 0; }
+html[lang="th"] h2 { font-family: 'Trirong', Georgia, serif; font-weight: 600; font-size: 22px; line-height: 32px; letter-spacing: 0; }
+html[lang="th"] h3 { font-weight: 600; font-size: 18px; line-height: 28px; }
 html[lang="th"] body { line-height: 28px; }
 .small, .note, .jitem .date, .sitem .date, .tl-body .date, .mb-label, .presence, .linkbox, .step-from { font-size: 14px; line-height: 20px; }
 html[lang="th"] .small, html[lang="th"] .note { line-height: 24px; }
@@ -545,7 +545,7 @@ label.field > span, .lbl { font-size: 16px; font-weight: 600; color: var(--text-
 .check.done .txt { text-decoration: none; }
 .tabbar a { font-size: 12px; font-weight: 600; line-height: 16px; color: var(--text-weak); }
 .tabbar a.on { color: var(--action); }
-.tabbar { background: rgba(251, 244, 230, 0.96); border-top-color: var(--stroke-weak); }
+.tabbar { background: rgba(253, 249, 242, 0.96); border-top-color: var(--stroke-weak); }
 
 /* chips: neutral outcomes with icons, not green and red */
 .chip, .badge { font-size: 12px; line-height: 16px; padding: 4px 10px; background: var(--fill); color: var(--text-strong); }
@@ -629,7 +629,7 @@ textarea#note, textarea#notes { min-height: 120px; }
 input[type="email"], input[type="text"], input[type="date"], input[type="number"] { min-height: 52px; }
 html[lang="th"] .btn { padding-left: 24px; padding-right: 24px; }
 html[lang="th"] .qr, html[lang="th"] .tag { padding-left: 20px; padding-right: 20px; }
-html[lang="th"] .btn, html[lang="th"] .qr, html[lang="th"] .tag, html[lang="th"] .outcomes button { font-weight: 500; }
+html[lang="th"] .btn, html[lang="th"] .qr, html[lang="th"] .tag, html[lang="th"] .outcomes button { font-weight: 600; }
 .draft-note .linkbtn { color: #fff; }
 .room-head h2 a { display: inline-flex; align-items: center; min-height: 48px; }
 .app-logo { display: block; width: 112px; height: 112px; margin: 0 auto 16px; border-radius: 25px; box-shadow: var(--shadow-raised); }
@@ -653,3 +653,31 @@ body.wm-table {
 /* ---------- v0.5c: energetic palette from the icon art (Dec 11) ---------- */
 .hello-card .stars { color: var(--deco-gold); opacity: 1; }
 .ring svg circle:last-child { stroke: var(--deco-gold); }
+
+/* ---------- v0.6: Sors design system update (Dec 11) ---------- */
+/* Avatars: Tom and Jasper character art, cropped to a circle, no border */
+.av-img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.msg .avatar, .reader-bubble .avatar, .choice.persona .avatar { background: none; overflow: hidden; padding: 0; }
+.choice.persona .avatar { width: 64px; height: 64px; }
+/* Reader chat bubbles: 18px corners, square corner faces the speaker */
+.msg.reader { align-items: flex-start; }
+.msg.reader .bubble { border: 1px solid var(--stroke-weak); background: var(--surface-raised); border-radius: 0 18px 18px 18px; }
+.msg.me .bubble { background: var(--action); color: var(--on-action); border-radius: 18px 18px 0 18px; }
+.msg.cardmsg { border-radius: 0 18px 18px 18px; border-color: var(--stroke-weak); background: var(--surface-raised); }
+.msg.cardmsg .pos { font-size: 14px; line-height: 20px; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--text-weak); }
+.msg.cardmsg .name { font-size: 16px; line-height: 24px; font-weight: 600; color: var(--text-strong); }
+.msg.cardmsg .orient { background: var(--fill); color: var(--text-strong); border-radius: var(--radius-s); }
+.msg.cardmsg .orient.rev { background: var(--deco-gold); color: var(--text-strong); }
+/* Text fields: 12px corners (radius.field), 1.5px strong border, focus ring */
+input[type="email"], input[type="text"], input[type="date"], input[type="number"], textarea, .select { border-radius: 12px; border-width: 1.5px; border-color: var(--stroke-strong); background: var(--surface-raised); }
+input[type="email"]:focus, input[type="text"]:focus, input[type="date"]:focus, input[type="number"]:focus, textarea:focus, .select:focus { outline: none; border-color: var(--action); box-shadow: 0 0 0 1px var(--action); }
+/* Segmented control: raised track with a strong border, filled selection */
+.seg { background: var(--surface-raised); border: 1.5px solid var(--stroke-strong); }
+.seg button.on { background: var(--action); color: var(--on-action); }
+/* Steps: finished steps stay readable as a record, no strikethrough */
+.check.done .txt { color: var(--text-strong); text-decoration: none; }
+.check .box { border-radius: 6px; }
+/* Toast: inverse colours that work in both modes */
+.toast { color: var(--background); }
+/* Tab bar: tabs at least 56px tall, clear of the iPhone home indicator */
+.tabbar a { min-height: 56px; }
