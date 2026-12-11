@@ -148,7 +148,7 @@
     const { list, due } = await loadSessions();
     const p = S.profile;
     $app.innerHTML = `<div class="stack">
-      <div class="topbar"><button class="backbtn" id="back" type="button">‹ ${esc(t('homeLbl'))}</button><span class="row"><span class="avatar-sm" aria-hidden="true">${esc(p.avatar_emoji || '🔮')}</span><span class="logo-sm">${esc(p.display_name || 'Sors')}</span></span></div>
+      <div class="topbar"><button class="backbtn" id="back" type="button">${A.fa('chevron-left', '‹')} ${esc(t('homeLbl'))}</button><span class="row"><span class="avatar-sm" aria-hidden="true">${esc(p.avatar_emoji || '🔮')}</span><span class="logo-sm">${esc(p.display_name || 'Sors')}</span></span></div>
       <a class="btn gold" href="#/pro/new">＋ ${esc(t('newSession'))}</a>
       ${due.length ? `<div class="panel stack-sm duebox"><h3>${esc(t('checkinsDue'))} · ${due.length}</h3>${due.map(dueRow).join('')}</div>` : ''}
       <h1>${esc(t('sessions'))}</h1>
@@ -167,7 +167,7 @@
     const TOPICS = ['love', 'work', 'education', 'general'];
     const draw = () => {
       $app.innerHTML = `<div class="stack">
-        <div class="topbar"><button class="backbtn" id="back" type="button">‹ ${esc(t('backSessions'))}</button></div>
+        <div class="topbar"><button class="backbtn" id="back" type="button">${A.fa('chevron-left', '‹')} ${esc(t('backSessions'))}</button></div>
         <h1>${esc(t('newSession'))}</h1>
         <div class="panel stack-sm">
           <span class="lbl">${esc(t('howMeet'))}</span>
@@ -270,7 +270,7 @@
       }).join('');
       const sent = !!s.card_sent_at;
       $app.innerHTML = `<div class="stack">
-        <div class="topbar"><button class="backbtn" id="back" type="button">‹ ${esc(t('backSessions'))}</button><span class="chip"><span aria-hidden="true">${MODE_ICON[s.mode || 'sors']}</span> ${esc(modeLabel(s.mode))}</span></div>
+        <div class="topbar"><button class="backbtn" id="back" type="button">${A.fa('chevron-left', '‹')} ${esc(t('backSessions'))}</button><span class="chip"><span aria-hidden="true">${MODE_ICON[s.mode || 'sors']}</span> ${esc(modeLabel(s.mode))}</span></div>
         <div class="room-head"><span class="initial lg" aria-hidden="true">${esc((name || '?').trim().charAt(0).toUpperCase())}</span>
           <div><h2>${client ? `<a href="#/pro/client/${client.id}">${esc(name)}</a>` : esc(name)}</h2>
           <p class="muted small">${esc(A.fmtDate(s.created_at))} · ${esc(t(s.topic))} · ${esc(sp ? L(sp, 'name') : '')}${liveMin ? ' · ' + esc(t('durationMin', { n: liveMin })) : ''}</p></div></div>
@@ -412,7 +412,7 @@
         </div></a>`;
     };
     $app.innerHTML = `<div class="stack">
-      <div class="topbar"><button class="backbtn" id="back" type="button">‹ ${esc(t('clients'))}</button><span class="muted small">${esc(t('clientBook'))}</span></div>
+      <div class="topbar"><button class="backbtn" id="back" type="button">${A.fa('chevron-left', '‹')} ${esc(t('clients'))}</button><span class="muted small">${esc(t('clientBook'))}</span></div>
       <div class="room-head"><span class="initial lg" aria-hidden="true">${esc((c.name || '?').trim().charAt(0).toUpperCase())}</span>
         <div><h2>${esc(c.name)}</h2><p class="muted small">${esc([sign ? sign[4] + ' ' + (S.lang === 'th' ? sign[3] : sign[2]) : '', c.phone, c.email].filter(Boolean).join(' · '))}</p></div></div>
       <div class="kpis">

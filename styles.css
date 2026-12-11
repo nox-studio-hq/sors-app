@@ -681,3 +681,65 @@ input[type="email"]:focus, input[type="text"]:focus, input[type="date"]:focus, i
 .toast { color: var(--background); }
 /* Tab bar: tabs at least 56px tall, clear of the iPhone home indicator */
 .tabbar a { min-height: 56px; }
+
+/* Font Awesome Pro icons (loaded from Supabase storage); built-in fallbacks until then */
+.ic { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; line-height: 1; }
+.ic .fa { width: 1.25em; height: 1.25em; fill: currentColor; }
+.tabbar .ic .fa { width: 24px; height: 24px; }
+body:not(.fa-ready) .ic .fa { display: none; }
+body.fa-ready .ic .fb { display: none; }
+.backbtn .ic .fa { width: 16px; height: 16px; margin-right: 2px; }
+.closebtn .ic .fa { width: 20px; height: 20px; }
+.jtrash .ic .fa { width: 20px; height: 20px; }
+
+/* ---------- v0.7: dark mode (night), from the design system's dark tokens ---------- */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #141A45; --surface-raised: #1F2A5C; --surface-overlay: #2A3670; --fill: #1F2A5C;
+  --text-strong: #FDF9F2; --text-weak: #B9C0D9;
+  --action: #8FAAE0; --on-action: #141A45;
+  --stroke-strong: #8A95C4; --stroke-weak: #333E78;
+  --text-success: #7CC9A1; --text-warning: #E8B866; --text-error: #F2A29B;
+  --fill-success: rgba(124, 201, 161, 0.15); --fill-warning: rgba(232, 184, 102, 0.15); --fill-error: rgba(242, 162, 155, 0.15);
+  --sky: #2A3670;
+  --shadow-raised: 0 1px 2px rgba(5, 8, 26, 0.5), 0 1px 3px rgba(5, 8, 26, 0.3);
+  --shadow-overlay: 0 12px 32px rgba(5, 8, 26, 0.6);
+}
+html[data-theme="dark"] body { background: var(--background); color: var(--text-strong); }
+/* Text on an action fill: night.900 on periwinkle (white would fail) */
+html[data-theme="dark"] .btn, html[data-theme="dark"] .seg button.on, html[data-theme="dark"] .outcomes button.on, html[data-theme="dark"] .msg.me .bubble, html[data-theme="dark"] .qr.primary, html[data-theme="dark"] .tag.on, html[data-theme="dark"] .check.done .box { color: var(--on-action); }
+html[data-theme="dark"] .btn.ghost { color: var(--action); }
+html[data-theme="dark"] .btn.danger { color: var(--text-error); }
+html[data-theme="dark"] .btn.danger.armed, html[data-theme="dark"] .jtrash.armed { background: var(--text-error); border-color: var(--text-error); color: #141A45; }
+/* The night greeting card stays navy in both modes, with its gold button */
+html[data-theme="dark"] .hello-card .btn, html[data-theme="dark"] .hello-card .btn.gold { background: var(--action-on-night-gold); color: #16203F; }
+/* Light surfaces that were hard-coded */
+html[data-theme="dark"] input[type="email"], html[data-theme="dark"] input[type="text"], html[data-theme="dark"] input[type="date"], html[data-theme="dark"] input[type="number"], html[data-theme="dark"] textarea, html[data-theme="dark"] .select,
+html[data-theme="dark"] .choice, html[data-theme="dark"] .seg, html[data-theme="dark"] .reader-bubble .bubble, html[data-theme="dark"] .outcomes button, html[data-theme="dark"] .jtrash, html[data-theme="dark"] .msg.reader .bubble, html[data-theme="dark"] .qr,
+html[data-theme="dark"] .stat, html[data-theme="dark"] .kpi, html[data-theme="dark"] .emoji, html[data-theme="dark"] .tag, html[data-theme="dark"] .linkbox, html[data-theme="dark"] .sitem.due, html[data-theme="dark"] .panel, html[data-theme="dark"] .msg.cardmsg { background: var(--surface-raised); color: var(--text-strong); }
+html[data-theme="dark"] .qr, html[data-theme="dark"] .tag, html[data-theme="dark"] .outcomes button { color: var(--action); }
+html[data-theme="dark"] .choice.selected, html[data-theme="dark"] .emoji.on, html[data-theme="dark"] .keep, html[data-theme="dark"] .chip { background: var(--fill); }
+html[data-theme="dark"] .chip { color: var(--text-strong); }
+html[data-theme="dark"] .chip.partly { background: var(--fill-warning); color: var(--text-warning); }
+html[data-theme="dark"] .stackbar, html[data-theme="dark"] .mb-track { background: var(--fill); }
+html[data-theme="dark"] .seg.pending, html[data-theme="dark"] .dot.pending, html[data-theme="dark"] .tl-dot { background: var(--stroke-weak); }
+html[data-theme="dark"] .presence i, html[data-theme="dark"] .vdot { background: var(--stroke-strong); }
+html[data-theme="dark"] .share { background: var(--fill); }
+html[data-theme="dark"] .duebox { background: var(--fill-warning); }
+html[data-theme="dark"] .closebtn { background: var(--fill); color: var(--text-strong); }
+html[data-theme="dark"] input::placeholder, html[data-theme="dark"] textarea::placeholder { color: var(--text-weak); opacity: 1; }
+html[data-theme="dark"] input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); }
+html[data-theme="dark"] .tabbar { background: rgba(20, 26, 69, 0.96); border-top-color: var(--stroke-weak); }
+html[data-theme="dark"] .ring svg circle:first-child { stroke: var(--stroke-weak); }
+/* Toast stays inverse: cream on dark, so its undo link uses navy */
+html[data-theme="dark"] .toast-undo { color: #0E2A5A; }
+/* Background art: the corner drawing turns light, the star cloth turns cream */
+html[data-theme="dark"] body.wm-home::before { filter: invert(1); opacity: 0.06; }
+html[data-theme="dark"] body.wm-table { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60' fill='none' stroke='%23FDF9F2' stroke-opacity='.10' stroke-width='1' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M15 11L16.12 13.879999999999999L19 15L16.12 16.12L15 19L13.879999999999999 16.12L11 15L13.879999999999999 13.879999999999999Z M45 41L46.12 43.88L49 45L46.12 46.12L45 49L43.88 46.12L41 45L43.88 43.88Z M45 12.2L45.504 13.496L46.8 14L45.504 14.504L45 15.8L44.496 14.504L43.2 14L44.496 13.496Z M15 44.2L15.504 45.496L16.8 46L15.504 46.504L15 47.8L14.496 46.504L13.2 46L14.496 45.496Z M30 28.6L30.392 29.608L31.4 30L30.392 30.392L30 31.4L29.608 30.392L28.6 30L29.608 29.608Z'/%3E%3Cpath d='M3 30h4M53 30h4M30 3v4M30 53v4'/%3E%3C/svg%3E"); }
+.ring svg circle:first-child { stroke: var(--stroke-weak); }
+/* Text on decorative fills is always ink, in both modes (text.on-deco) */
+html[data-theme="dark"] .btn.gold, html[data-theme="dark"] .badge, html[data-theme="dark"] .chip.good,
+html[data-theme="dark"] .rcard .orient.rev, html[data-theme="dark"] .msg.cardmsg .orient.rev, html[data-theme="dark"] .fan-card .num, html[data-theme="dark"] .pick-num { color: #16203F; }
+/* Selected and primary states keep their action fill in dark mode */
+html[data-theme="dark"] .qr.primary, html[data-theme="dark"] .tag.on, html[data-theme="dark"] .outcomes button.on { background: var(--action); border-color: var(--action); color: var(--on-action); }
+html[data-theme="dark"] .choice.selected, html[data-theme="dark"] .emoji.on { background: var(--fill); border-color: var(--action); }

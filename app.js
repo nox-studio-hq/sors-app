@@ -45,6 +45,16 @@
     S.lang = lang; localStorage.setItem('sors-lang', lang);
     document.documentElement.lang = lang;
   };
+  // Appearance: auto follows the phone; light and dark are fixed. Kept per device.
+  const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  const themePref = () => { try { return localStorage.getItem('sors-theme') || 'auto'; } catch (e) { return 'auto'; } };
+  const applyTheme = () => {
+    const p = themePref(); const dark = p === 'dark' || (p === 'auto' && mq && mq.matches);
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    const m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', dark ? '#141A45' : '#0E2A5A');
+  };
+  applyTheme();
+  if (mq) { const onChange = () => { if (themePref() === 'auto') applyTheme(); }; mq.addEventListener ? mq.addEventListener('change', onChange) : mq.addListener(onChange); }
   const fmtDate = iso => new Date(iso).toLocaleDateString(S.lang === 'th' ? 'th-TH' : 'en-US', { day: 'numeric', month: 'short', year: 'numeric' });
   const signFor = dateStr => {
     if (!dateStr) return null;
@@ -110,6 +120,20 @@
     return data;
   }
 
+  // ---------- icons ----------
+  // Font Awesome Pro icons load from the private-licence icon file in Supabase storage (brand bucket), never from this repo.
+  // Until it loads (or if it fails), each icon shows its built-in fallback.
+  const fa = (name, fallback, solid) => `<span class="ic" aria-hidden="true"><svg class="fa" width="24" height="24"><use href="#fa-${solid ? 's' : 'l'}-${name}"></use></svg><span class="fb">${fallback}</span></span>`;
+  (function loadIcons() {
+    try {
+      fetch(cfg.supabaseUrl + '/storage/v1/object/public/brand/icons.svg').then(r => r.ok ? r.text() : Promise.reject(r.status)).then(txt => {
+        if (!/^<svg[\s\S]*<\/svg>$/.test(txt.trim()) || /<script|on\w+=/i.test(txt)) return;
+        const box = document.createElement('div'); box.hidden = true; box.innerHTML = txt; document.body.appendChild(box);
+        document.body.classList.add('fa-ready');
+      }).catch(() => {});
+    } catch (e) { /* keep fallbacks */ }
+  })();
+
   // ---------- layout pieces ----------
   function tabs(active) {
     const svg = d => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -124,7 +148,7 @@
     const isReader = !!(S.profile && S.profile.role === 'reader' && window.SORS_PRO);
     const items = [['home', 'tabHome', '#/home']].concat(isReader ? [['clients', 'tabClients', '#/pro/clients']] : [], [['journal', 'tabJournal', '#/journal'], ['profile', 'tabProfile', '#/profile']]);
     $tabbar.innerHTML = items.map(([k, label, href]) =>
-      `<a href="${href}" class="${active === k ? 'on' : ''}"${active === k ? ' aria-current="page"' : ''}><span class="ico" aria-hidden="true">${icons[k]}</span><span>${esc(t(label))}</span></a>`).join('');
+      `<a href="${href}" class="${active === k ? 'on' : ''}"${active === k ? ' aria-current="page"' : ''}><span class="ico" aria-hidden="true">${fa({ home: 'house', journal: 'book-open', profile: 'user', clients: 'users', read: 'house' }[k], icons[k], active === k)}</span><span>${esc(t(label))}</span></a>`).join('');
     $tabbar.hidden = false; document.body.classList.remove('no-tabs');
   }
   function noTabs() { $tabbar.hidden = true; document.body.classList.add('no-tabs'); }
@@ -302,10 +326,10 @@
   }
   // Background watermark: 'home', 'table' or none.
   function wm(kind) { document.body.classList.toggle('wm-home', kind === 'home'); document.body.classList.toggle('wm-table', kind === 'table'); }
-  const CLOSE_BTN = `<span class="row read-actions"><button class="closebtn helpbtn" id="readHelp" type="button" aria-label="Help">?</button><button class="closebtn" id="closeRead" type="button" aria-label="${'Close'}">✕</button></span>`;
+  const CLOSE_BTN = `<span class="row read-actions"><button class="closebtn helpbtn" id="readHelp" type="button" aria-label="Help">?</button><button class="closebtn" id="closeRead" type="button" aria-label="${'Close'}">${fa('xmark', '✕')}</button></span>`;
   function stepHeader(stepNo) {
     return `<div class="topbar read-top">
-      ${stepNo > 1 ? `<button class="backbtn" id="back" type="button">‹ ${esc(t('back'))}</button>` : '<span class="spacer"></span>'}
+      ${stepNo > 1 ? `<button class="backbtn" id="back" type="button">${fa('chevron-left', '‹')} ${esc(t('back'))}</button>` : '<span class="spacer"></span>'}
       <div class="progress" aria-hidden="true">${[1, 2, 3, 4].map(i => `<i class="${i <= stepNo ? 'on' : ''}"></i>`).join('')}</div>
       ${CLOSE_BTN}</div>`;
   }
@@ -529,7 +553,7 @@
       <p class="note">${esc(t('placeholderNote'))}</p>
       <button class="btn gold" id="save" type="button">${esc(c.stepsDone)}</button>` : '';
     $app.innerHTML = `<div class="stack">
-      <div class="topbar read-top">${ch.hist && ch.hist.length ? `<button class="backbtn" id="undo" type="button">‹ ${esc(t('back'))}</button>` : '<span class="spacer"></span>'}<span class="row"><span class="avatar-sm" aria-hidden="true">${personaEmoji(p)}</span><span class="reader-name"><span class="logo-sm">${esc(personaName(p))}</span><span class="ai-tag">${esc(t('aiReader'))}</span></span></span>${CLOSE_BTN}</div>
+      <div class="topbar read-top">${ch.hist && ch.hist.length ? `<button class="backbtn" id="undo" type="button">${fa('chevron-left', '‹')} ${esc(t('back'))}</button>` : '<span class="spacer"></span>'}<span class="row"><span class="avatar-sm" aria-hidden="true">${personaEmoji(p)}</span><span class="reader-name"><span class="logo-sm">${esc(personaName(p))}</span><span class="ai-tag">${esc(t('aiReader'))}</span></span></span>${CLOSE_BTN}</div>
       <div class="thread">${ch.log.map(bubble).join('')}</div>
       ${chips ? `<div class="quick">${chips}</div>` : ''}
       ${stepsPanel}
@@ -632,7 +656,8 @@
   }
   function bindJournalItems() { $app.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => go('#/journal/' + b.dataset.open))); }
   // Journal list: each card has a trash icon. Tap once to arm ("Delete?"), tap again to delete.
-  const TRASH = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9.5 7V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2"/><path d="M6.5 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12"/><path d="M10 11v6M14 11v6"/></svg>';
+  const TRASH_FB = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9.5 7V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2"/><path d="M6.5 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12"/><path d="M10 11v6M14 11v6"/></svg>';
+  const TRASH = fa('trash-can', TRASH_FB);
   async function screenJournal(skipLoad) {
     tabs('journal');
     let readings = S.readingsCache;
@@ -678,7 +703,7 @@
     const r = readings.find(x => x.id === id);
     if (!r) { go('#/journal'); return; }
     $app.innerHTML = `<div class="stack">
-      <div class="topbar"><button class="backbtn" id="back" type="button">‹ ${esc(t('journal'))}</button><span class="chip">${esc(t(r.topic))}</span></div>
+      <div class="topbar"><button class="backbtn" id="back" type="button">${fa('chevron-left', '‹')} ${esc(t('journal'))}</button><span class="chip">${esc(t(r.topic))}</span></div>
       <p class="muted small">${esc(fmtDate(r.created_at))} · ${esc(L(S.spreads.find(s => s.id === r.spread) || { name_en: '' }, 'name'))}</p>
       <h2>${esc(r.question || t('noQuestion'))}</h2>
       ${r.session_id ? '<div id="readerMsg"></div>' : ''}
@@ -757,10 +782,17 @@
         <button class="btn ghost" id="mode" type="button">${esc(p.role === 'reader' ? t('turnOffReader') : t('turnOnReader'))}</button></div>` : ''}
       <h2>${esc(t('settings'))}</h2>
       <div class="panel stack-sm"><h3>${esc(t('language'))}</h3><p class="muted small">${esc(t('languageHelp'))}</p>${langSeg('lang')}</div>
+      <div class="panel stack-sm"><h3>${esc(t('appearance'))}</h3><p class="muted small">${esc(t('appearanceHelp'))}</p>
+        <div class="seg three" id="theme" role="radiogroup" aria-label="${esc(t('appearance'))}">${['auto', 'light', 'dark'].map(k => `<button type="button" role="radio" aria-checked="${themePref() === k}" data-theme-k="${k}" class="${themePref() === k ? 'on' : ''}">${esc(t('theme_' + k))}</button>`).join('')}</div></div>
       <button class="btn ghost" id="out" type="button">${esc(t('signOut'))}</button>
       <button class="btn danger" id="delall" type="button">${esc(t('deleteAll'))}</button>
       <p class="note">Sors beta · Nox Studio</p></div>`;
     bindLangSeg('lang');
+    $app.querySelectorAll('#theme button').forEach(b => b.addEventListener('click', () => {
+      try { localStorage.setItem('sors-theme', b.dataset.themeK); } catch (e) { /* this device only */ }
+      applyTheme();
+      $app.querySelectorAll('#theme button').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); });
+    }));
     document.getElementById('savebday').addEventListener('click', async () => {
       try { await saveProfile({ birth_date: document.getElementById('bday').value || null }); toast(t('savedShort')); screenProfile(); } catch (e) { toast(t('errorGeneric')); }
     });
@@ -785,7 +817,7 @@
 
   // ---------- shared API for reader mode (pro.js) ----------
   window.SORS = { S, sb, t, esc, L, toast, go, tabs, noTabs, loading, journalItem, bindJournalItems, imgUrl, cardBlock, positionLabel, shuffledDeck,
-    saveProfile, loadStatic, setLang, langSeg, bindLangSeg, fmtDate, signFor, persona, personaName, personaEmoji, personaAvatar,
+    fa, saveProfile, loadStatic, setLang, langSeg, bindLangSeg, fmtDate, signFor, persona, personaName, personaEmoji, personaAvatar,
     $app, $tabbar, rerender: () => render() };
 
   // ---------- router ----------

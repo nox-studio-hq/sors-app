@@ -122,7 +122,7 @@
     const thumbs = ['major-00-the-fool', 'major-17-the-star', 'major-19-the-sun'].map(id => `<span style="background-image:url('${imgUrl(id)}')"></span>`).join('');
     const deck = p.deck_theme || 'classic';
     $app.innerHTML = `<div class="stack">
-      <div class="topbar"><button class="backbtn" id="meBack" type="button">‹ ${esc(isSetup ? t('notNow') : t('profile'))}</button><span class="badge">${esc(t('beta'))}</span></div>
+      <div class="topbar"><button class="backbtn" id="meBack" type="button">${A.fa('chevron-left', '‹')} ${esc(isSetup ? t('notNow') : t('profile'))}</button><span class="badge">${esc(t('beta'))}</span></div>
       <h1>${esc(isSetup ? t('setupTitle') : t('myPage'))}</h1>
       ${isSetup ? `<p class="muted">${esc(t('setupIntro'))}</p>` : ''}
       <div class="panel stack-sm">
@@ -216,7 +216,7 @@
     let c = { name: '', email: '', phone: '', birth_date: '', notes: '' };
     if (id !== 'new') { const { data } = await sb.from('clients').select('*').eq('id', id).maybeSingle(); if (!data) { go('#/pro/clients'); return; } c = data; }
     $app.innerHTML = `<div class="stack">
-      <div class="topbar"><button class="backbtn" id="back" type="button">‹ ${esc(id === 'new' ? t('clients') : c.name)}</button></div>
+      <div class="topbar"><button class="backbtn" id="back" type="button">${A.fa('chevron-left', '‹')} ${esc(id === 'new' ? t('clients') : c.name)}</button></div>
       <h1>${esc(id === 'new' ? t('addClient') : t('contactDetails'))}</h1>
       <form id="f" class="panel stack-sm" novalidate>
         <label class="field"><span>${esc(t('clientName'))}</span><input id="n" type="text" maxlength="80" required value="${esc(c.name)}"></label>
@@ -297,7 +297,7 @@
     const pre = params.get('client') || '';
     let topic = 'general', spread = 'three-card', picker = 'client';
     $app.innerHTML = `<div class="stack">
-      <div class="topbar"><button class="backbtn" id="back" type="button">‹ ${esc(t('backSessions'))}</button></div>
+      <div class="topbar"><button class="backbtn" id="back" type="button">${A.fa('chevron-left', '‹')} ${esc(t('backSessions'))}</button></div>
       <h1>${esc(t('newSession'))}</h1>
       <div class="panel stack-sm">
         <label class="field"><span>${esc(t('forClient'))}</span>
@@ -361,7 +361,7 @@
     const avatar = role === 'reader' ? '🙂' : (session.reader_avatar || '🔮');
     $app.innerHTML = `<div class="stack room">
       <div class="topbar">
-        ${role === 'reader' ? `<button class="backbtn" id="back" type="button">‹ ${esc(t('backSessions'))}</button>` : '<span class="logo-sm">Sors</span>'}
+        ${role === 'reader' ? `<button class="backbtn" id="back" type="button">${A.fa('chevron-left', '‹')} ${esc(t('backSessions'))}</button>` : '<span class="logo-sm">Sors</span>'}
         <span class="presence" id="presence"><i></i><span></span></span></div>
       <div class="room-head"><span class="avatar-lg" aria-hidden="true">${esc(avatar)}</span>
         <div><h2>${esc(role === 'reader' ? room.otherName : t('welcomeClient', { reader: room.otherName }))}</h2>
@@ -381,7 +381,7 @@
     if (justCreated) bindShare($app, session);
     const back = document.getElementById('back');
     if (back) back.addEventListener('click', () => {
-      if (session.status === 'open' && !back.classList.contains('armed')) { back.classList.add('armed'); back.textContent = t('leaveSure'); setTimeout(() => { back.classList.remove('armed'); back.textContent = '‹ ' + t('backSessions'); }, 4000); return; }
+      if (session.status === 'open' && !back.classList.contains('armed')) { back.classList.add('armed'); back.textContent = t('leaveSure'); setTimeout(() => { back.classList.remove('armed'); back.innerHTML = A.fa('chevron-left', '‹') + ' ' + A.esc(t('backSessions')); }, 4000); return; }
       go('#/pro');
     });
     // initial data
