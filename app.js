@@ -225,6 +225,40 @@
     return p['label_' + S.lang] || p.label_en;
   }
 
+  // ---------- spread layouts (design system: Spreads) ----------
+  // One card; three cards (Past, Present, Future); Celtic Cross as a compact cross plus the staff, numbered, with a legend.
+  // Positions are % of a 342 × 414 box, so it fits a 375px phone without scrolling. Unrevealed cards show the card back.
+  const CC = { // [left, top] in px of 342 × 414; cards are 56 × 99
+    1: [77, 157.5], 2: [77, 157.5], 3: [77, 264.5], 4: [13, 157.5], 5: [77, 50.5], 6: [141, 157.5],
+    10: [286, 0], 9: [286, 105], 8: [286, 210], 7: [286, 315] };
+  const CC_BADGE = { 1: [80, 236], 2: [128, 196] }; // 1 sits on the visible lower edge of card 1, clear of card 2 lying across it
+  function spreadLayout(spreadId, cards, revealedUpTo, flipPos) {
+    const shown = c => revealedUpTo == null || c.position <= revealedUpTo;
+    const face = (c, extra, style) => {
+      const card = S.cardById[c.card_id]; const up = shown(c) && card;
+      const name = up ? L(card, 'name') : '';
+      const label = positionLabel(spreadId, c.position);
+      const bg = up ? imgUrl(card.id) : (S.backUrl || '');
+      const cls = `sl-card ${extra || ''} ${up && c.is_reversed ? 'rev' : ''} ${up && flipPos === c.position ? 'sl-flip' : ''}`;
+      return up
+        ? `<button type="button" class="${cls}" style="${style || ''};background-image:url('${bg}')" data-zoom="${card.id}" data-rev="${c.is_reversed ? 1 : 0}" data-pos="${esc(label)}" aria-label="${esc(t('zoomCard', { name }))}, ${esc(label)}"></button>`
+        : `<span class="${cls} back" style="${style || ''};background-image:url('${bg}')" role="img" aria-label="${esc(label)}"></span>`;
+    };
+    const byPos = {}; cards.forEach(c => { byPos[c.position] = c; });
+    if (spreadId === 'celtic-cross') {
+      const pct = (x, y) => `left:${(x / 342 * 100).toFixed(2)}%;top:${(y / 414 * 100).toFixed(2)}%`;
+      const items = [1, 3, 4, 5, 6, 7, 8, 9, 10, 2].filter(p => byPos[p]).map(p => face(byPos[p], p === 2 ? 'cross' : '', pct(...CC[p]))).join('');
+      const badges = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter(p => byPos[p]).map(p => { const [x, y] = CC_BADGE[p] || [CC[p][0] - 6, CC[p][1] - 6]; return `<span class="sl-num" style="${pct(x, y)}" aria-hidden="true">${p}</span>`; }).join('');
+      const legend = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter(p => byPos[p]).map(p => `<li><span class="sl-num-i" aria-hidden="true">${p}</span>${esc(positionLabel(spreadId, p))}</li>`).join('');
+      return `<div class="spread-cc"><span class="sl-ring" aria-hidden="true"></span>${items}${badges}</div><ol class="sl-legend">${legend}</ol>`;
+    }
+    const cls = spreadId === 'three-card' ? 'spread-row three' : 'spread-row one';
+    return `<div class="${cls}">${cards.map(c => `<div class="sl-slot">${face(c)}<span class="sl-label">${esc(positionLabel(spreadId, c.position))}</span></div>`).join('')}</div>`;
+  }
+
+  // Remember whether the spread panel is open during a reading.
+  document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('spread-panel') && S.read) S.read.layoutOpen = e.target.open; }, true);
+
   // ---------- screens ----------
   function screenSignIn() {
     noTabs();
@@ -522,7 +556,7 @@
   }
   function chatRevealNext() {
     const R = S.read; const ch = R.chat; const drawn = drawnCards(); const c = C();
-    ch.idx += 1; ch.step = 'card';
+    ch.idx += 1; ch.step = 'card'; R._flipPos = ch.idx + 1;
     const d = drawn[ch.idx]; const card = S.cardById[d.card_id];
     ch.log.push({ who: 'card', d });
     say(ch.mood === 'worried' ? c.calmAsk : c[persona()].askNotice);
@@ -600,6 +634,7 @@
     $app.innerHTML = `<div class="stack">
       <div class="topbar read-top">${ch.hist && ch.hist.length ? `<button class="backbtn" id="undo" type="button">${fa('chevron-left', '‹')} ${esc(t('back'))}</button>` : '<span class="spacer"></span>'}<span class="row"><span class="avatar-sm" aria-hidden="true">${personaEmoji(p)}</span><span class="reader-name"><span class="logo-sm">${esc(personaName(p))}</span><span class="ai-tag">${esc(t('aiReader'))}</span></span></span>${CLOSE_BTN}</div>
       ${R.crisis ? crisisPanel() : ''}
+      ${drawn.length > 1 ? `<details class="spread-panel" ${R.layoutOpen === false ? '' : 'open'}><summary>${esc(t('yourSpread'))}</summary>${(() => { const f = R._flipPos; R._flipPos = null; return spreadLayout(R.spread, drawn, ch.idx + 1, f); })()}</details>` : ''}
       <div class="thread">${ch.log.map(bubble).join('')}</div>
       ${chips ? `<div class="quick">${chips}</div>` : ''}
       ${stepsPanel}
@@ -753,6 +788,7 @@
       <p class="muted small">${esc(fmtDate(r.created_at))} · ${esc(L(S.spreads.find(s => s.id === r.spread) || { name_en: '' }, 'name'))}</p>
       <h2>${esc(r.question || t('noQuestion'))}</h2>
       ${r.session_id ? '<div id="readerMsg"></div>' : ''}
+      ${r.reading_cards.length > 1 ? `<div class="panel spread-panel-static"><h3>${esc(t('yourSpread'))}</h3>${spreadLayout(r.spread, r.reading_cards, null, null)}</div>` : ''}
       <div class="panel">${r.reading_cards.map((c, i) => cardBlock({ ...c, position_label: positionLabel(r.spread, c.position) || c.position_label }, i, false)).join('')}</div>
       <div class="panel stack-sm">
         <h3>${esc(t('steps'))}</h3>
