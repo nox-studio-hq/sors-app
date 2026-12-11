@@ -633,3 +633,19 @@ html[lang="th"] .btn, html[lang="th"] .qr, html[lang="th"] .tag, html[lang="th"]
 .draft-note .linkbtn { color: #fff; }
 .room-head h2 a { display: inline-flex; align-items: center; min-height: 48px; }
 .app-logo { display: block; width: 112px; height: 112px; margin: 0 auto 16px; border-radius: 25px; box-shadow: var(--shadow-raised); }
+/* ---------- watermark (v0.4.1) ---------- */
+/* Home: one faint cat-and-dog line drawing in the corner. The image comes from the private cards bucket (watermark.webp). */
+#app { position: relative; z-index: 1; }
+body.wm-home::before {
+  content: ""; position: fixed; z-index: 0; pointer-events: none;
+  width: 380px; height: 274px;
+  right: calc(max(0px, (100vw - 480px) / 2) - 120px);
+  bottom: calc(var(--tabbar-h) + var(--safe-b) + 6px);
+  background: var(--wm-home, none) no-repeat center / contain;
+  opacity: 0.05;
+}
+/* Reading table: a faint star cloth while picking cards. */
+body.wm-table {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60' fill='none' stroke='%231B3F7F' stroke-opacity='.09' stroke-width='1' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M15 11L16.12 13.879999999999999L19 15L16.12 16.12L15 19L13.879999999999999 16.12L11 15L13.879999999999999 13.879999999999999Z M45 41L46.12 43.88L49 45L46.12 46.12L45 49L43.88 46.12L41 45L43.88 43.88Z M45 12.2L45.504 13.496L46.8 14L45.504 14.504L45 15.8L44.496 14.504L43.2 14L44.496 13.496Z M15 44.2L15.504 45.496L16.8 46L15.504 46.504L15 47.8L14.496 46.504L13.2 46L14.496 45.496Z M30 28.6L30.392 29.608L31.4 30L30.392 30.392L30 31.4L29.608 30.392L28.6 30L29.608 29.608Z'/%3E%3Cpath d='M3 30h4M53 30h4M30 3v4M30 53v4'/%3E%3C/svg%3E");
+  background-size: 60px 60px;
+}

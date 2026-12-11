@@ -71,11 +71,12 @@
     if (e1 || e2) throw (e1 || e2);
     S.cards = cards; S.spreads = spreads;
     cards.forEach(c => { S.cardById[c.id] = c; });
-    const paths = cards.map(c => c.image_path).concat(['card-back.webp']);
+    const paths = cards.map(c => c.image_path).concat(['card-back.webp', 'watermark.webp']);
     const { data: signed, error: e3 } = await sb.storage.from(cfg.cardsBucket).createSignedUrls(paths, 60 * 60 * 12);
     if (e3) throw e3;
     signed.forEach(s => { if (s.signedUrl) S.urls[s.path] = s.signedUrl; });
     S.backUrl = S.urls['card-back.webp'] || '';
+    if (S.urls['watermark.webp']) document.documentElement.style.setProperty('--wm-home', `url('${S.urls['watermark.webp']}')`);
     // warm the cache for the card back
     if (S.backUrl) { const i = new Image(); i.src = S.backUrl; }
   }
@@ -260,7 +261,7 @@
   }
 
   async function screenHome() {
-    tabs('home'); loading();
+    tabs('home'); loading(); wm('home');
     const readings = S.readingsCache || await loadReadings();
     const sign = signFor(S.profile.birth_date);
     const open = []; readings.forEach(r => r.action_items.forEach(a => { if (!a.is_done) open.push({ a, r }); }));
@@ -300,6 +301,8 @@
     for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
     return ids.map(id => ({ id, rev: Math.random() < cfg.reversedChance }));
   }
+  // Background watermark: 'home', 'table' or none.
+  function wm(kind) { document.body.classList.toggle('wm-home', kind === 'home'); document.body.classList.toggle('wm-table', kind === 'table'); }
   const CLOSE_BTN = `<span class="row read-actions"><button class="closebtn helpbtn" id="readHelp" type="button" aria-label="Help">?</button><button class="closebtn" id="closeRead" type="button" aria-label="${'Close'}">✕</button></span>`;
   function stepHeader(stepNo) {
     return `<div class="topbar read-top">
@@ -345,6 +348,7 @@
     });
   }
   function screenRead() {
+    wm();
     if (!S.read) S.read = newRead();
     const R = S.read;
     if (R.step === 'topic') {
@@ -377,7 +381,7 @@
     bindClose(); saveDraft();
   }
   function screenDraw() {
-    const R = S.read; noTabs();
+    const R = S.read; noTabs(); wm('table');
     const sp = S.spreads.find(s => s.id === R.spread); const need = sp.card_count;
     $app.innerHTML = `<div class="stack">${stepHeader(4)}<h1>${esc(t('stepDraw'))}</h1>
       <p class="muted">${esc(need === 1 ? t('drawHelpOne') : t('drawHelp', { n: need }))}</p>
@@ -795,7 +799,7 @@
       if (!S.session || S.session.user.is_anonymous) { screenSignIn(); return; }
       if (!S.profile || !S.cards.length) { noTabs(); loading(); await Promise.all([loadProfile(), loadStatic()]); }
       const onboarded = S.profile.birth_date || S.profile.reader_persona || S.profile.role === 'reader' || localStorage.getItem('sors-onboarded-' + S.session.user.id);
-      let h = location.hash || '#/home';
+      let h = location.hash || '#/home'; wm();
       if (!onboarded) { screenOnboarding(); return; }
       if (S.profile.role === 'reader' && window.SORS_PRO && h.startsWith('#/pro')) { await window.SORS_PRO.route(h); return; }
       if (h.startsWith('#/read')) screenRead();
