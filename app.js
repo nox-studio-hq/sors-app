@@ -566,7 +566,11 @@
     const ch = S.read.chat; const c = C(); const d = drawnCards()[ch.idx]; const card = S.cardById[d.card_id];
     const name = L(card, 'name') + (d.is_reversed ? c.revSuffix : '');
     const pos = d.position_label || '';
-    const line = fill(c.cardLine, { pos, card: name, meaning: L(card, d.is_reversed ? 'meaning_rev' : 'meaning_up') });
+    // Guide rule 2 (reflection, not prediction): soften "will" in English meanings at display time; Thai never gets a full stop.
+    let meaning = String(L(card, d.is_reversed ? 'meaning_rev' : 'meaning_up') || '').trim();
+    if (S.lang !== 'th') meaning = meaning.replace(/\bwon['’]t\b/gi, 'may not').replace(/\bwill\b/g, 'can').replace(/\bWill\b/g, 'Can').replace(/([^.!?])$/, '$1.');
+    const kw = String(L(card, d.is_reversed ? 'keywords_rev' : 'keywords_up') || '').split(/[,،]\s*/).slice(0, 2).join(S.lang === 'th' ? ' และ ' : ' and ');
+    const line = fill(c.cardLine, { pos, card: name, meaning, kw });
     say(pos ? line : line.replace(/^:\s*/, ''));
     ch.step = 'card';
   }
@@ -620,7 +624,7 @@
     if (ch.step === 'moodStart') chips = Object.keys(c.moods).map(k => `<button class="qr" data-q="mood:${k}">${esc(c.moods[k])}</button>`).join('');
     else if (ch.step === 'intro') chips = `<button class="qr primary" data-q="next">${esc(c.turnFirst)}</button>`;
     else if (ch.step === 'notice') chips = Object.keys(c.notice).map(k => `<button class="qr${k === 'tell' ? ' primary' : ''}" data-q="see:${k}">${esc(c.notice[k])}</button>`).join('');
-    else if (ch.step === 'card') chips = `<button class="qr" data-q="fits">${esc(c.replyFits)}</button><button class="qr" data-q="unsure">${esc(c.replyNotSure)}</button><button class="qr primary" data-q="${isLast ? 'sum' : 'next'}">${esc(isLast ? c.together : c.nextCard)}</button>`;
+    else if (ch.step === 'card') chips = `<button class="qr" data-q="angle:1">${esc(c.replyFirst)}</button><button class="qr" data-q="angle:2">${esc(c.replySecond)}</button><button class="qr" data-q="angle:0">${esc(c.replyNeither)}</button><button class="qr primary" data-q="${isLast ? 'sum' : 'next'}">${esc(isLast ? c.together : c.nextCard)}</button>`;
     else if (ch.step === 'answered') chips = `<button class="qr primary" data-q="${isLast ? 'sum' : 'next'}">${esc(isLast ? c.together : c.nextCard)}</button>`;
     const stepsPanel = ch.step === 'steps' ? `
       <div class="panel stack-sm">
@@ -651,8 +655,12 @@
       if (q === 'next') { if (ch.step !== 'intro') ch.log.push({ who: 'me', text: c.nextCard }); chatRevealNext(); }
       else if (q.startsWith('see:')) {
         const k = q.slice(4); ch.log.push({ who: 'me', text: c.notice[k] });
-        if (k !== 'tell') say(ch.mood === 'worried' ? c.calmAck : c[p].noticeAck);
+        if (k !== 'tell') say(ch.mood === 'worried' ? (c.calmNotice[k] || c.calmAck) : (c[p].noticeAck[k] || c.calmAck));
         chatMeaning();
+      }
+      else if (q.startsWith('angle:')) {
+        const a = q.slice(6); ch.log.push({ who: 'me', text: a === '1' ? c.replyFirst : a === '2' ? c.replySecond : c.replyNeither });
+        say(ch.mood === 'worried' ? (a === '0' ? c.calmNeither : c.calmAck) : (a === '0' ? c[p].neither : pick(c[p].fits))); ch.step = 'answered';
       }
       else if (q === 'fits') { ch.log.push({ who: 'me', text: c.replyFits }); say(ch.mood === 'worried' ? c.calmAck : pick(c[p].fits)); ch.step = 'answered'; }
       else if (q === 'unsure') {
