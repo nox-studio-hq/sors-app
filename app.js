@@ -190,14 +190,23 @@
     document.getElementById('other').addEventListener('click', screenSignIn);
   }
 
+  let onbRole = null;
   function screenOnboarding() {
     noTabs();
     let chosen = (S.profile && S.profile.reader_persona) || 'tom';
+    const role = onbRole || 'personal';
     $app.innerHTML = `
       <div class="stack">
         <div class="topbar"><span class="logo-sm">Sors</span><span class="badge">${esc(t('beta'))}</span></div>
         <h1>${esc(t('welcome'))}</h1>
         <p class="muted">${esc(t('onbIntro'))}</p>
+        ${window.SORS_PRO ? `<h3>${esc(t('howUse'))}</h3>
+        <div class="choices" id="roles">
+          <button type="button" class="choice ${role === 'personal' ? 'selected' : ''}" data-r="personal"><span class="title">${esc(t('useSelf'))}</span><span class="sub">${esc(t('useSelfSub'))}</span></button>
+          <button type="button" class="choice ${role === 'reader' ? 'selected' : ''}" data-r="reader"><span class="title">${esc(t('useReader'))}</span><span class="sub">${esc(t('useReaderSub'))}</span></button>
+        </div>` : ''}
+        ${role === 'reader' ? `<h3>${esc(t('language'))}</h3>${langSeg('lang')}<button class="btn" id="cont" type="button">${esc(t('continue'))}</button></div>` : ''}
+        ${role === 'reader' ? '' : `
         <label class="field"><span>${esc(t('birthday'))}</span>
           <input id="bday" type="date" max="${new Date().toISOString().slice(0, 10)}" value="${esc((S.profile && S.profile.birth_date) || '')}"></label>
         <p class="muted small" style="margin-top:6px">${esc(t('birthdayHelp'))}</p>
@@ -210,7 +219,16 @@
         ${langSeg('lang')}
         <button class="btn" id="cont" type="button">${esc(t('continue'))}</button>
         <button class="link" id="skip" type="button" style="display:block;margin:0 auto">${esc(t('skip'))}</button>
-      </div>`;
+      </div>`}`;
+    document.querySelectorAll('#roles .choice').forEach(b => b.addEventListener('click', () => { onbRole = b.dataset.r; screenOnboarding(); }));
+    if (role === 'reader') {
+      bindLangSeg('lang', () => screenOnboarding());
+      document.getElementById('cont').addEventListener('click', async () => {
+        try { await saveProfile({ role: 'reader', language: S.lang }); localStorage.setItem('sors-onboarded-' + S.session.user.id, '1'); go('#/pro/setup'); }
+        catch (e) { console.error(e); toast(t('errorGeneric')); }
+      });
+      return;
+    }
     const keep = () => ({ bday: document.getElementById('bday').value });
     document.querySelectorAll('#personas .choice').forEach(b => b.addEventListener('click', () => {
       chosen = b.dataset.p; document.querySelectorAll('#personas .choice').forEach(x => x.classList.toggle('selected', x === b));
@@ -218,7 +236,7 @@
     bindLangSeg('lang', () => { const k = keep(); S.profile.reader_persona = chosen; S.profile.birth_date = k.bday || null; screenOnboarding(); });
     const finish = async withData => {
       try {
-        const patch = { reader_persona: chosen, language: S.lang };
+        const patch = { reader_persona: chosen, language: S.lang, role: 'personal' };
         if (withData) { const b = document.getElementById('bday').value; if (b) patch.birth_date = b; }
         await saveProfile(patch);
         localStorage.setItem('sors-onboarded-' + S.session.user.id, '1');
@@ -351,24 +369,119 @@
     const R = S.read;
     return R.picks.map((di, k) => ({ position: k + 1, card_id: R.deck[di].id, is_reversed: R.deck[di].rev, position_label: positionLabel(R.spread, k + 1) }));
   }
+  // ----- guided reading conversation -----
+  const C = () => window.SORS_CHAT[S.lang] || window.SORS_CHAT.en;
+  const fill = (str, v) => Object.keys(v).reduce((acc, k) => acc.split('{' + k + '}').join(v[k]), str);
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  const topicWord = topic => (S.lang === 'th'
+    ? { love: 'ความรัก', work: 'การงาน', education: 'การเรียน', general: 'ชีวิต' }
+    : { love: 'love life', work: 'work', education: 'studies', general: 'life' })[topic];
+  const kwShort = (c, rev) => L(c, rev ? 'keywords_rev' : 'keywords_up').split(',').slice(0, 2).map(x => x.trim()).join(S.lang === 'th' ? ' และ ' : ' and ');
+
+  function chatStart() {
+    const R = S.read; const p = persona(); const c = C();
+    R.chat = { log: [], step: 'intro', idx: -1, mood: null, sugg: [] };
+    let intro = R.question ? fill(c[p].introQ, { q: R.question }) : fill(c[p].intro, { topic: topicWord(R.topic) });
+    if (R.question && /[?!.？！。]$/.test(R.question.trim())) intro = intro.replace('”.', '”');
+    R.chat.log.push({ who: 'reader', text: intro });
+  }
+  function chatRevealNext() {
+    const R = S.read; const ch = R.chat; const drawn = drawnCards(); const c = C();
+    ch.idx += 1; ch.step = 'card';
+    const d = drawn[ch.idx]; const card = S.cardById[d.card_id];
+    ch.log.push({ who: 'card', d });
+    const name = L(card, 'name') + (d.is_reversed ? c.revSuffix : '');
+    const pos = d.position_label || '';
+    const line = fill(c.cardLine, { pos, card: name, meaning: L(card, d.is_reversed ? 'meaning_rev' : 'meaning_up') });
+    ch.log.push({ who: 'reader', text: pos ? line : line.replace(/^:\s*/, '') });
+  }
+  function chatSummary() {
+    const R = S.read; const ch = R.chat; const drawn = drawnCards(); const c = C(); const p = persona();
+    ch.step = 'mood';
+    const cards = drawn.map(d => ({ d, card: S.cardById[d.card_id] }));
+    const lines = [c[p].sumIntro];
+    if (cards.length > 1) {
+      const majors = cards.filter(x => x.card.arcana === 'major');
+      if (majors.length >= Math.ceil(cards.length / 2)) lines.push(fill(c.majorsMany, { n: majors.length }));
+      else if (majors.length) lines.push(fill(c.majorOne, { name: L(majors[0].card, 'name') }));
+      const count = {}; cards.forEach(x => { if (x.card.suit) count[x.card.suit] = (count[x.card.suit] || 0) + 1; });
+      const top = Object.keys(count).sort((a, b) => count[b] - count[a])[0];
+      if (top && count[top] >= 2) lines.push(c.suit[top]);
+      const rev = cards.filter(x => x.d.is_reversed).length;
+      lines.push(rev === 0 ? c.revNone : rev >= Math.ceil(cards.length / 2) ? c.revMany : c.revSome);
+      const last = cards[cards.length - 1];
+      lines.push(fill(c.tie, { topic: t(R.topic).toLowerCase(), name: L(last.card, 'name'), kw: kwShort(last.card, last.d.is_reversed) }));
+    } else {
+      const only = cards[0];
+      lines.push(fill(c.tieOne, { topic: t(R.topic).toLowerCase(), name: L(only.card, 'name'), kw: kwShort(only.card, only.d.is_reversed) }));
+    }
+    lines.forEach(text => ch.log.push({ who: 'reader', text }));
+    ch.log.push({ who: 'reader', text: c[p].moodAsk });
+    // step suggestions from the cards + topic
+    const keys = [];
+    cards.forEach(x => keys.push(x.card.arcana === 'major' ? 'major' : x.card.suit));
+    if (cards.filter(x => x.d.is_reversed).length >= Math.ceil(cards.length / 2)) keys.push('reversed');
+    keys.push(R.topic);
+    ch.sugg = [...new Set(keys)].slice(0, 4).map(k => c.sugg[k]).filter(Boolean);
+  }
+
   function screenReveal() {
     const R = S.read; tabs('read');
-    const drawn = drawnCards();
-    const p = persona();
-    $app.innerHTML = `<div class="stack">
-      <div class="topbar"><span class="logo-sm">Sors</span><span class="chip">${esc(t(R.topic))}</span></div>
-      ${R.question ? `<h2>${esc(R.question)}</h2>` : ''}
-      <div class="reader-bubble"><div class="avatar" aria-hidden="true">${personaEmoji(p)}</div><div class="bubble"><b>${esc(t('readerSays', { name: personaName(p) }))}</b><br>${esc(t(p + 'Intro'))}</div></div>
-      <div class="panel">${drawn.map((d, i) => cardBlock(d, i, !R.animated)).join('')}</div>
-      <p class="note">${esc(t('placeholderNote'))}</p>
+    if (!R.chat) chatStart();
+    const ch = R.chat; const p = persona(); const c = C(); const drawn = drawnCards();
+    const bubble = (m, i) => {
+      const last = i === ch.log.length - 1 || (i === ch.log.length - 2 && ch.log[ch.log.length - 1].who === 'reader');
+      if (m.who === 'reader') return `<div class="msg reader ${m._seen ? '' : 'pop'}"><div class="avatar" aria-hidden="true">${personaEmoji(p)}</div><div class="bubble">${esc(m.text)}</div></div>`;
+      if (m.who === 'me') return `<div class="msg me ${m._seen ? '' : 'pop'}"><div class="bubble">${esc(m.text)}</div></div>`;
+      const card = S.cardById[m.d.card_id];
+      return `<div class="msg cardmsg ${m._seen ? '' : 'flip-in'}"><div class="cimg ${m.d.is_reversed ? 'rev' : ''}" style="background-image:url('${imgUrl(card.id)}')" role="img" aria-label="${esc(L(card, 'name'))}"></div>
+        <div class="cmeta">${m.d.position_label ? `<div class="pos">${esc(m.d.position_label)}</div>` : ''}<div class="name">${esc(L(card, 'name'))}</div>
+        <span class="orient ${m.d.is_reversed ? 'rev' : ''}">${esc(m.d.is_reversed ? t('reversed') : t('upright'))}</span>
+        <div class="kw">${esc(L(card, m.d.is_reversed ? 'keywords_rev' : 'keywords_up'))}</div></div></div>`;
+    };
+    let chips = '';
+    const isLast = ch.idx >= drawn.length - 1;
+    if (ch.step === 'intro') chips = `<button class="qr" data-q="next">${esc(c.turnFirst)}</button>`;
+    else if (ch.step === 'card') chips = `<button class="qr" data-q="fits">${esc(c.replyFits)}</button><button class="qr" data-q="unsure">${esc(c.replyNotSure)}</button><button class="qr primary" data-q="${isLast ? 'sum' : 'next'}">${esc(isLast ? c.together : c.nextCard)}</button>`;
+    else if (ch.step === 'answered') chips = `<button class="qr primary" data-q="${isLast ? 'sum' : 'next'}">${esc(isLast ? c.together : c.nextCard)}</button>`;
+    else if (ch.step === 'mood') chips = Object.keys(c.moods).map(k => `<button class="qr" data-q="mood:${k}">${esc(c.moods[k])}</button>`).join('');
+    const stepsPanel = ch.step === 'steps' ? `
       <div class="panel stack-sm">
         <h3>${esc(t('actionsTitle'))}</h3>
-        <p class="muted small">${esc(t('actionsHelp'))}</p>
+        <div class="sugg">${ch.sugg.filter(x => !R.actions.includes(x)).map((x, i) => `<button type="button" class="qr" data-sugg="${esc(x)}">＋ ${esc(x)}</button>`).join('')}</div>
         <div id="acts">${R.actions.map((a, i) => `<div class="check"><span class="box" aria-hidden="true"></span><span class="txt">${esc(a)}</span><button class="rm" data-rm="${i}" type="button" aria-label="Remove">✕</button></div>`).join('')}</div>
         <form class="add-row" id="addf"><input id="act" type="text" maxlength="140" placeholder="${esc(t('actionPh'))}"><button class="btn" type="submit">${esc(t('add'))}</button></form>
       </div>
-      <button class="btn gold" id="save" type="button">${esc(t('saveReading'))}</button></div>`;
-    R.animated = true;
+      <p class="note">${esc(t('placeholderNote'))}</p>
+      <button class="btn gold" id="save" type="button">${esc(c.stepsDone)}</button>` : '';
+    $app.innerHTML = `<div class="stack">
+      <div class="topbar"><span class="row"><span class="avatar-sm" aria-hidden="true">${personaEmoji(p)}</span><span class="logo-sm">${esc(personaName(p))}</span></span><span class="chip">${esc(t(R.topic))}</span></div>
+      <div class="thread">${ch.log.map(bubble).join('')}</div>
+      ${chips ? `<div class="quick">${chips}</div>` : ''}
+      ${stepsPanel}
+      <div id="end"></div></div>`;
+    ch.log.forEach(m => { m._seen = true; });
+    const scroll = () => { const el = document.getElementById(ch.step === 'steps' ? 'end' : 'end'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'end' }); };
+    setTimeout(scroll, 60);
+    $app.querySelectorAll('[data-q]').forEach(b => b.addEventListener('click', () => {
+      const q = b.dataset.q;
+      if (q === 'next') { if (ch.step !== 'intro') ch.log.push({ who: 'me', text: c.nextCard }); chatRevealNext(); }
+      else if (q === 'fits') { ch.log.push({ who: 'me', text: c.replyFits }); ch.log.push({ who: 'reader', text: pick(c[p].fits) }); ch.step = 'answered'; }
+      else if (q === 'unsure') {
+        const d = drawn[ch.idx]; const card = S.cardById[d.card_id];
+        ch.log.push({ who: 'me', text: c.replyNotSure });
+        ch.log.push({ who: 'reader', text: fill(c[p].notSure, { kw: L(card, d.is_reversed ? 'keywords_rev' : 'keywords_up') }) }); ch.step = 'answered';
+      }
+      else if (q === 'sum') { ch.log.push({ who: 'me', text: c.together }); chatSummary(); }
+      else if (q.startsWith('mood:')) {
+        const m = q.slice(5); ch.mood = m;
+        ch.log.push({ who: 'me', text: c.moods[m] }); ch.log.push({ who: 'reader', text: c[p].mood[m] }); ch.log.push({ who: 'reader', text: c[p].stepsAsk });
+        ch.step = 'steps';
+      }
+      screenReveal();
+    }));
+    if (ch.step !== 'steps') return;
+    $app.querySelectorAll('[data-sugg]').forEach(b => b.addEventListener('click', () => { R.actions.push(b.dataset.sugg); screenReveal(); }));
     document.getElementById('addf').addEventListener('submit', e => {
       e.preventDefault(); const v = document.getElementById('act').value.trim(); if (!v) return;
       R.actions.push(v); screenReveal(); const el = document.getElementById('act'); el && el.focus();
@@ -381,18 +494,19 @@
     const pending = document.getElementById('act').value.trim(); if (pending) R.actions.push(pending);
     btn.disabled = true; btn.textContent = t('saving');
     try {
-      const { data: reading, error } = await sb.from('readings').insert({ topic: R.topic, question: R.question || null, spread: R.spread }).select().single();
+      const { data: reading, error } = await sb.from('readings').insert({ topic: R.topic, question: R.question || null, spread: R.spread, mood: (R.chat && R.chat.mood) || null }).select().single();
       if (error) throw error;
       const rows = drawnCards().map(d => ({ ...d, reading_id: reading.id, position_label: positionLabel(R.spread, d.position) }));
       const { error: e2 } = await sb.from('reading_cards').insert(rows); if (e2) throw e2;
       if (R.actions.length) {
-        const { error: e3 } = await sb.from('action_items').insert(R.actions.map(text => ({ text, reading_id: reading.id, source: 'user' })));
+        const sugg = (R.chat && R.chat.sugg) || [];
+        const { error: e3 } = await sb.from('action_items').insert(R.actions.map(text => ({ text, reading_id: reading.id, source: sugg.includes(text) ? 'card' : 'user' })));
         if (e3) throw e3;
       }
       S.read = null; S.readingsCache = null;
-      toast(t('saved'));
+      toast(C()[persona()].done);
       go('#/journal/' + reading.id);
-    } catch (e) { console.error(e); toast(t('errorGeneric')); btn.disabled = false; btn.textContent = t('saveReading'); }
+    } catch (e) { console.error(e); toast(t('errorGeneric')); btn.disabled = false; btn.textContent = C().stepsDone; }
   }
 
   // ----- journal -----
@@ -516,6 +630,8 @@
       <div class="panel stack-sm"><h3>${esc(t('reader'))}</h3>
         <div class="choices two" id="personas">${['tom', 'jasper'].map(x => `<button type="button" class="choice persona ${persona() === x ? 'selected' : ''}" data-p="${x}"><span class="avatar" aria-hidden="true">${personaEmoji(x)}</span><span class="title">${personaName(x)}</span></button>`).join('')}</div></div>
       <div class="panel stack-sm"><h3>${esc(t('language'))}</h3>${langSeg('lang')}</div>
+      ${window.SORS_PRO ? `<div class="panel stack-sm"><h3>${esc(t('mode'))}</h3><p class="muted small">${esc(p.role === 'reader' ? t('modeReaderNow') : t('modePersonalNow'))}</p>
+        <button class="btn ghost" id="mode" type="button">${esc(p.role === 'reader' ? t('switchPersonal') : t('switchReader'))}</button></div>` : ''}
       <button class="btn ghost" id="out" type="button">${esc(t('signOut'))}</button>
       <button class="btn danger" id="delall" type="button">${esc(t('deleteAll'))}</button>
       <p class="note">Sors beta · Nox Studio</p></div>`;
@@ -526,6 +642,12 @@
     $app.querySelectorAll('#personas .choice').forEach(b => b.addEventListener('click', async () => {
       try { await saveProfile({ reader_persona: b.dataset.p }); $app.querySelectorAll('#personas .choice').forEach(x => x.classList.toggle('selected', x === b)); toast(t('savedShort')); } catch (e) { toast(t('errorGeneric')); }
     }));
+    const modeBtn = document.getElementById('mode');
+    if (modeBtn) modeBtn.addEventListener('click', async () => {
+      const next = p.role === 'reader' ? 'personal' : 'reader';
+      try { await saveProfile({ role: next }); go(next === 'reader' ? (S.profile.display_name ? '#/pro' : '#/pro/setup') : '#/home'); } catch (e) { toast(t('errorGeneric')); }
+    });
+    if (p.role === 'reader' && window.SORS_PRO) window.SORS_PRO.tabs('profile');
     document.getElementById('out').addEventListener('click', async () => { await sb.auth.signOut(); S.profile = null; S.readingsCache = null; location.hash = ''; render(); });
     const del = document.getElementById('delall');
     del.addEventListener('click', async () => {
@@ -537,17 +659,27 @@
     });
   }
 
+  // ---------- shared API for reader mode (pro.js) ----------
+  window.SORS = { S, sb, t, esc, L, toast, go, noTabs, loading, imgUrl, cardBlock, positionLabel, shuffledDeck,
+    saveProfile, loadStatic, setLang, langSeg, bindLangSeg, fmtDate, signFor, persona, personaName, personaEmoji,
+    $app, $tabbar, rerender: () => render() };
+
   // ---------- router ----------
   let rendering = false;
   async function render() {
     if (rendering) return; rendering = true;
     try {
       document.documentElement.lang = S.lang;
-      if (!S.session) { screenSignIn(); return; }
+      if (location.hash.startsWith('#/s/') && window.SORS_PRO) { await window.SORS_PRO.clientEntry(location.hash.slice(4)); return; }
+      if (!S.session || S.session.user.is_anonymous) { screenSignIn(); return; }
       if (!S.profile || !S.cards.length) { noTabs(); loading(); await Promise.all([loadProfile(), loadStatic()]); }
-      const onboarded = S.profile.birth_date || S.profile.reader_persona || localStorage.getItem('sors-onboarded-' + S.session.user.id);
-      const h = location.hash || '#/home';
+      const onboarded = S.profile.birth_date || S.profile.reader_persona || S.profile.role === 'reader' || localStorage.getItem('sors-onboarded-' + S.session.user.id);
+      let h = location.hash || '#/home';
       if (!onboarded) { screenOnboarding(); return; }
+      if (S.profile.role === 'reader' && window.SORS_PRO) {
+        if (h === '#/home' || h === '#/') h = '#/pro';
+        if (h.startsWith('#/pro')) { await window.SORS_PRO.route(h); return; }
+      }
       if (h.startsWith('#/read')) screenRead();
       else if (h.startsWith('#/journal/')) await screenEntry(h.split('/')[2]);
       else if (h.startsWith('#/journal')) await screenJournal();
