@@ -514,7 +514,37 @@
     return `<button type="button" class="jitem" data-open="${r.id}">
       <div class="meta"><span class="date">${esc(fmtDate(r.created_at))} · ${esc(t(r.topic))}</span><span class="chip ${r.outcome}">${esc(t(r.outcome))}</span></div>
       <div class="q">${esc(r.question || t('noQuestion'))}</div>
-      <div class="thumbs">${r.reading_cards.map(c => `<span class="${c.is_reversed ? 'rev' : ''}" style="background-image:url('${imgUrl(c.card_id)}')"></span>`).join('')}</div></button>`;
+      <div class="thumbs">${r.reading_cards.map(c => `<span class="${c.is_reversed ? 'rev' : ''}" style="background-image:url('${imgUrl(c.card_id)}')"></span>`).join('')}</div>
+      ${r.action_items.length ? (() => { const d = r.action_items.filter(a => a.is_done).length, n = r.action_items.length; return `<div class="minibar"><span class="mb-label">✓ ${esc(t('stepsOf', { a: d, b: n }))}</span><span class="mb-track"><span class="mb-fill" style="width:${Math.round(d / n * 100)}%"></span></span></div>`; })() : ''}</button>`;
+  }
+  // Progress overview shown at the top of the Journal
+  function insights(readings) {
+    if (!readings.length) return '';
+    const steps = []; readings.forEach(r => r.action_items.forEach(a => steps.push(a)));
+    const done = steps.filter(a => a.is_done).length;
+    const pct = steps.length ? Math.round(done / steps.length * 100) : 0;
+    const R = 34, C2 = 2 * Math.PI * R;
+    const ring = `<svg viewBox="0 0 84 84" width="84" height="84" aria-hidden="true"><circle cx="42" cy="42" r="${R}" fill="none" stroke="#E6ECF5" stroke-width="10"/>
+      <circle cx="42" cy="42" r="${R}" fill="none" stroke="#0B3B7E" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C2}" stroke-dashoffset="${C2 * (1 - pct / 100)}" transform="rotate(-90 42 42)"/></svg>`;
+    const order = ['came_true', 'partly', 'did_not', 'pending'];
+    const count = {}; order.forEach(o => { count[o] = readings.filter(r => r.outcome === o).length; });
+    const decided = readings.length - count.pending;
+    const bar = order.filter(o => count[o]).map(o => `<span class="seg ${o}" style="flex:${count[o]}"></span>`).join('');
+    const legend = order.map(o => `<div class="lg"><span class="dot ${o}"></span><span class="lg-label">${esc(t(o))}</span><span class="lg-n">${count[o]}</span></div>`).join('');
+    return `<div class="panel insights">
+      <h3>${esc(t('yourProgress'))}</h3>
+      <div class="ins-top">
+        <div class="ring">${ring}<div class="ring-txt"><b>${steps.length ? pct + '%' : '–'}</b></div></div>
+        <div class="ins-stats">
+          <div class="stat"><b>${done}/${steps.length}</b><span>${esc(t('stepsDoneLbl'))}</span></div>
+          <div class="stat"><b>${count.came_true}${decided ? `<small>/${decided}</small>` : ''}</b><span>${esc(t('cameTrueLbl'))}</span></div>
+          <div class="stat"><b>${readings.length}</b><span>${esc(t('readingsLbl'))}</span></div>
+        </div>
+      </div>
+      <h3 class="ins-sub">${esc(t('didItHappen'))}</h3>
+      <div class="stackbar">${bar}</div>
+      <div class="legend">${legend}</div>
+    </div>`;
   }
   function bindJournalItems() { $app.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => go('#/journal/' + b.dataset.open))); }
   // Journal list: each card has a trash icon. Tap once to arm ("Delete?"), tap again to delete.
@@ -527,6 +557,7 @@
     $app.innerHTML = `<div class="stack">
       <div class="topbar"><span class="logo-sm">Sors</span></div>
       <h1>${esc(t('journal'))}</h1>
+      ${insights(readings)}
       <div>${readings.length ? readings.map(card).join('') : `<div class="panel center"><p class="muted">${esc(t('journalEmpty'))}</p></div>`}</div>
       ${readings.length ? `<button class="btn danger" id="delall" type="button">${esc(t('deleteHistory'))}</button>` : ''}</div>`;
     bindJournalItems();

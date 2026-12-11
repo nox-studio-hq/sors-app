@@ -79,7 +79,8 @@ window.SORS_I18N = {
     beta: 'Beta',
     placeholderNote: 'Card meanings are a first draft and will be updated.',
     edit: 'Edit', done: 'Done', delete: 'Delete', sure: 'Sure?',
-    deleteHistory: 'Delete all history'
+    deleteHistory: 'Delete all history',
+    yourProgress: 'Your progress', stepsDoneLbl: 'steps done', cameTrueLbl: 'came true', readingsLbl: 'readings', stepsOf: '{a} of {b} steps'
   },
   th: {
     tagline: 'บันทึกไพ่ทาโรต์เพื่อการเติบโต ไม่ใช่แค่รอโชคชะตา',
@@ -161,7 +162,8 @@ window.SORS_I18N = {
     beta: 'เบต้า',
     placeholderNote: 'ความหมายไพ่เป็นฉบับร่างแรก และจะปรับปรุงต่อไป',
     edit: 'แก้ไข', done: 'เสร็จ', delete: 'ลบ', sure: 'ยืนยัน?',
-    deleteHistory: 'ลบประวัติทั้งหมด'
+    deleteHistory: 'ลบประวัติทั้งหมด',
+    yourProgress: 'ความก้าวหน้าของคุณ', stepsDoneLbl: 'สิ่งที่ทำแล้ว', cameTrueLbl: 'เป็นจริง', readingsLbl: 'ครั้งที่ดูดวง', stepsOf: 'ทำแล้ว {a} จาก {b}'
   }
 };
 
