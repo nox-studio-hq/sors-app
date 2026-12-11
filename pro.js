@@ -155,7 +155,7 @@
           <div class="deck-info"><div class="row between"><h3>${esc(t('deckCustom'))}</h3><span class="chip">${esc(t('priceTba'))}</span></div>
             <p class="muted small">${esc(t('deckCustomSub'))}</p>
             ${requested ? `<button type="button" class="btn ghost sm" disabled>${esc(t('requested'))}</button>` : `<button type="button" class="btn ghost sm" id="reqBtn">${esc(t('request'))}</button>
-            <form id="reqForm" class="stack-sm" hidden><textarea id="reqTxt" maxlength="1000" placeholder="${esc(t('customPh'))}"></textarea><button class="btn sm" type="submit">${esc(t('send'))}</button></form>`}</div>
+            <form id="reqForm" class="stack-sm" hidden><textarea id="reqTxt" maxlength="1000" aria-label="${esc(t('customPh'))}" placeholder="${esc(t('customPh'))}"></textarea><button class="btn sm" type="submit">${esc(t('send'))}</button></form>`}</div>
         </div>
       </div>
       <button class="btn gold" id="save" type="button">${esc(t('saveProfile'))}</button>
@@ -372,7 +372,7 @@
       <div class="panel chat" id="chatPanel">
         <h3>${esc(t('chat'))}</h3>
         <div class="msgs" id="msgs"></div>
-        <form class="add-row" id="chatForm"><input id="chatIn" type="text" maxlength="2000" placeholder="${esc(t('chatPh'))}" autocomplete="off"><button class="btn" type="submit">${esc(t('sendMsg'))}</button></form>
+        <form class="add-row" id="chatForm"><input id="chatIn" type="text" maxlength="2000" aria-label="${esc(t('chat'))}" placeholder="${esc(t('chatPh'))}" autocomplete="off"><button class="btn" type="submit">${esc(t('sendMsg'))}</button></form>
       </div>
       ${role === 'reader' ? `<a class="btn ghost" href="#/pro/session/${session.id}">${esc(t('writeCard'))}</a>` : ''}
       ${role === 'reader' && session.status === 'open' ? `<button class="btn ghost" id="clear" type="button">${esc(t('clearCards'))}</button><button class="btn danger" id="end" type="button">${esc(t('endSession'))}</button>` : ''}

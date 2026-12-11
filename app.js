@@ -29,6 +29,17 @@
     $toast.textContent = msg; $toast.hidden = false;
     clearTimeout(toast._t); toast._t = setTimeout(() => { $toast.hidden = true; }, 2400);
   };
+  // A toast with Undo: the action only happens when the toast closes (heuristic 3, Dec 11).
+  const toastUndo = (msg, onUndo, onCommit) => {
+    if (toastUndo._commit) { toastUndo._commit(); }
+    let done = false;
+    const commit = () => { if (done) return; done = true; toastUndo._commit = null; $toast.hidden = true; onCommit(); };
+    toastUndo._commit = commit;
+    $toast.innerHTML = `<span>${esc(msg)}</span><button type="button" class="toast-undo">${esc(t('undo'))}</button>`;
+    $toast.hidden = false; clearTimeout(toast._t);
+    $toast.querySelector('.toast-undo').addEventListener('click', () => { if (done) return; done = true; toastUndo._commit = null; clearTimeout(toast._t); $toast.hidden = true; onUndo(); });
+    toast._t = setTimeout(commit, 6000);
+  };
   const go = hash => { if (location.hash === hash) render(); else location.hash = hash; };
   const setLang = lang => {
     S.lang = lang; localStorage.setItem('sors-lang', lang);
@@ -60,12 +71,11 @@
     if (e1 || e2) throw (e1 || e2);
     S.cards = cards; S.spreads = spreads;
     cards.forEach(c => { S.cardById[c.id] = c; });
-    const paths = cards.map(c => c.image_path).concat(['card-back.webp', 'watermark.webp']);
+    const paths = cards.map(c => c.image_path).concat(['card-back.webp']);
     const { data: signed, error: e3 } = await sb.storage.from(cfg.cardsBucket).createSignedUrls(paths, 60 * 60 * 12);
     if (e3) throw e3;
     signed.forEach(s => { if (s.signedUrl) S.urls[s.path] = s.signedUrl; });
     S.backUrl = S.urls['card-back.webp'] || '';
-    if (S.urls['watermark.webp']) document.documentElement.style.setProperty('--wm-home', `url('${S.urls['watermark.webp']}')`);
     // warm the cache for the card back
     if (S.backUrl) { const i = new Image(); i.src = S.backUrl; }
   }
@@ -111,7 +121,7 @@
     const isReader = !!(S.profile && S.profile.role === 'reader' && window.SORS_PRO);
     const items = [['home', 'tabHome', '#/home']].concat(isReader ? [['clients', 'tabClients', '#/pro/clients']] : [], [['journal', 'tabJournal', '#/journal'], ['profile', 'tabProfile', '#/profile']]);
     $tabbar.innerHTML = items.map(([k, label, href]) =>
-      `<a href="${href}" class="${active === k ? 'on' : ''}"><span class="ico" aria-hidden="true">${icons[k]}</span><span>${esc(t(label))}</span></a>`).join('');
+      `<a href="${href}" class="${active === k ? 'on' : ''}"${active === k ? ' aria-current="page"' : ''}><span class="ico" aria-hidden="true">${icons[k]}</span><span>${esc(t(label))}</span></a>`).join('');
     $tabbar.hidden = false; document.body.classList.remove('no-tabs');
   }
   function noTabs() { $tabbar.hidden = true; document.body.classList.add('no-tabs'); }
@@ -166,7 +176,7 @@
     noTabs();
     $app.innerHTML = `
       <div class="hero stack">
-        <div class="moon" aria-hidden="true"></div>
+        <img class="app-logo" src="logo-256.png" alt="" width="112" height="112">
         <div class="logo">Sors</div>
         <p class="muted">${esc(t('tagline'))}</p>
         <div><span class="badge">${esc(t('beta'))}</span></div>
@@ -193,7 +203,7 @@
     noTabs();
     $app.innerHTML = `
       <div class="hero stack">
-        <div class="moon" aria-hidden="true"></div>
+        <img class="app-logo" src="logo-256.png" alt="" width="112" height="112">
         <h1>${esc(t('checkEmail'))}</h1>
         <p class="muted">${esc(t('checkEmailBody', { email }))}</p>
         <button class="link" id="other" type="button">${esc(t('useOther'))}</button>
@@ -250,7 +260,7 @@
   }
 
   async function screenHome() {
-    tabs('home'); loading(); wm('home');
+    tabs('home'); loading();
     const readings = S.readingsCache || await loadReadings();
     const sign = signFor(S.profile.birth_date);
     const open = []; readings.forEach(r => r.action_items.forEach(a => { if (!a.is_done) open.push({ a, r }); }));
@@ -265,7 +275,7 @@
           ${sign ? `<div class="sign"><span aria-hidden="true">${sign[4]}</span><span>${esc(t('yourSign'))}: ${esc(S.lang === 'th' ? sign[3] : sign[2])}</span></div>` : ''}
           ${draft ? `<button class="btn gold" id="resume" type="button">${esc(t('continueReading'))}</button>
           <p class="draft-note">${esc(t('draftOf', { topic: t(draft.topic) }))} · <button class="linkbtn" id="start" type="button">${esc(t('startNew'))}</button></p>`
-          : `<button class="btn gold" id="start" type="button">${esc(t('startReading'))}</button>`}
+          : `<button class="btn gold" id="start" type="button">${esc(t('startReading'))}</button>${readings.length ? `<p class="draft-note"><button class="linkbtn" id="quick1" type="button">${esc(t('quickOne'))}</button></p>` : ''}`}
         </div>
         <div id="readerHome"></div>
         <div class="panel">
@@ -276,6 +286,8 @@
       </div>`;
     document.getElementById('start').addEventListener('click', () => { clearDraft(); go('#/read'); });
     const resume = document.getElementById('resume'); if (resume) resume.addEventListener('click', () => go('#/read'));
+    const q1 = document.getElementById('quick1');
+    if (q1) q1.addEventListener('click', () => { clearDraft(); const R = newRead(); R.topic = 'general'; R.spread = 'one-card'; R.deck = shuffledDeck(); R.step = 'draw'; S.read = R; go('#/read'); });
     if (S.profile.role === 'reader' && window.SORS_PRO && window.SORS_PRO.readerHome) window.SORS_PRO.readerHome(document.getElementById('readerHome'));
     bindChecks($app);
     bindJournalItems();
@@ -288,17 +300,30 @@
     for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
     return ids.map(id => ({ id, rev: Math.random() < cfg.reversedChance }));
   }
-  // Background watermark: 'home', 'table' or none.
-  function wm(kind) { document.body.classList.toggle('wm-home', kind === 'home'); document.body.classList.toggle('wm-table', kind === 'table'); }
-  const CLOSE_BTN = `<button class="closebtn" id="closeRead" type="button" aria-label="${'Close'}">✕</button>`;
+  const CLOSE_BTN = `<span class="row read-actions"><button class="closebtn helpbtn" id="readHelp" type="button" aria-label="Help">?</button><button class="closebtn" id="closeRead" type="button" aria-label="${'Close'}">✕</button></span>`;
   function stepHeader(stepNo) {
     return `<div class="topbar read-top">
       ${stepNo > 1 ? `<button class="backbtn" id="back" type="button">‹ ${esc(t('back'))}</button>` : '<span class="spacer"></span>'}
       <div class="progress" aria-hidden="true">${[1, 2, 3, 4].map(i => `<i class="${i <= stepNo ? 'on' : ''}"></i>`).join('')}</div>
       ${CLOSE_BTN}</div>`;
   }
+  // In-context help for how readings work (heuristic 10, Dec 11).
+  function openHelp() {
+    const sheet = document.createElement('div'); sheet.className = 'sheet-wrap'; sheet.id = 'helpSheet';
+    const items = ['help1', 'help2', 'help3', 'help4'].map(k => `<li>${esc(t(k))}</li>`).join('');
+    sheet.innerHTML = `<div class="sheet stack-sm" role="dialog" aria-modal="true" aria-labelledby="helpT">
+      <h3 id="helpT">${esc(t('helpTitle'))}</h3><ul class="help-list">${items}</ul>
+      <button class="btn ghost" id="helpOk" type="button">${esc(t('helpClose'))}</button></div>`;
+    document.body.appendChild(sheet);
+    const done = () => sheet.remove();
+    sheet.addEventListener('click', e => { if (e.target === sheet) done(); });
+    document.getElementById('helpOk').addEventListener('click', done);
+    document.getElementById('helpOk').focus();
+  }
   // A reading is a focused flow: no tab bar, a visible way out, and nothing lost by leaving.
   function bindClose() {
+    const h = document.getElementById('readHelp');
+    if (h && !h.dataset.bound) { h.dataset.bound = '1'; h.setAttribute('aria-label', t('helpOpen')); h.addEventListener('click', openHelp); }
     const b = document.getElementById('closeRead'); if (!b || b.dataset.bound) return; b.dataset.bound = '1';
     b.setAttribute('aria-label', t('closeReading'));
     b.addEventListener('click', () => {
@@ -308,8 +333,8 @@
       sheet.innerHTML = `<div class="sheet stack-sm" role="dialog" aria-modal="true" aria-labelledby="leaveT">
         <h3 id="leaveT">${esc(t('leaveReading'))}</h3><p class="muted small">${esc(t('leaveReadingSub'))}</p>
         <button class="btn gold" id="lKeep" type="button">${esc(t('keepDraft'))}</button>
-        <button class="btn danger" id="lDiscard" type="button">${esc(t('discardReading'))}</button>
-        <button class="btn ghost" id="lStay" type="button">${esc(t('keepReading'))}</button></div>`;
+        <button class="btn ghost" id="lStay" type="button">${esc(t('keepReading'))}</button>
+        <button class="btn danger" id="lDiscard" type="button">${esc(t('discardReading'))}</button></div>`;
       document.body.appendChild(sheet);
       const done = () => sheet.remove();
       sheet.addEventListener('click', e => { if (e.target === sheet) done(); });
@@ -320,7 +345,6 @@
     });
   }
   function screenRead() {
-    wm();
     if (!S.read) S.read = newRead();
     const R = S.read;
     if (R.step === 'topic') {
@@ -333,9 +357,9 @@
       noTabs();
       $app.innerHTML = `<div class="stack">${stepHeader(2)}<h1>${esc(t('stepQuestion'))}</h1>
         <span class="chip">${esc(t(R.topic))}</span>
-        <textarea id="q" maxlength="300" placeholder="${esc(t('questionPh'))}">${esc(R.question)}</textarea>
-        <p class="muted small">${esc(t('questionHelp'))}</p>
-        <button class="btn" id="next" type="button">${esc(t('next'))}</button></div>`;
+        <div><label class="lbl" for="q">${esc(t('questionLabel'))}</label><span class="field-hint">${esc(t('questionHelp'))}</span>
+        <textarea id="q" maxlength="300" placeholder="${esc(t('questionPh'))}">${esc(R.question)}</textarea></div>
+        <button class="btn" id="next" type="button">${esc(t('nextSpread'))}</button></div>`;
       document.getElementById('back').addEventListener('click', () => { R.question = document.getElementById('q').value; R.step = 'topic'; screenRead(); });
       document.getElementById('next').addEventListener('click', () => { R.question = document.getElementById('q').value.trim(); R.step = 'spread'; screenRead(); });
     } else if (R.step === 'spread') {
@@ -353,13 +377,13 @@
     bindClose(); saveDraft();
   }
   function screenDraw() {
-    const R = S.read; noTabs(); wm('table');
+    const R = S.read; noTabs();
     const sp = S.spreads.find(s => s.id === R.spread); const need = sp.card_count;
     $app.innerHTML = `<div class="stack">${stepHeader(4)}<h1>${esc(t('stepDraw'))}</h1>
       <p class="muted">${esc(need === 1 ? t('drawHelpOne') : t('drawHelp', { n: need }))}</p>
       <div class="fan-wrap" id="fan" aria-label="Deck"></div>
       <p class="fan-status" id="status"></p>
-      <button class="btn gold" id="reveal" type="button" disabled>${esc(t('reveal'))}</button>
+      <button class="btn gold" id="reveal" type="button">${esc(t('reveal'))}</button>
       <button class="btn ghost" id="shuffle" type="button">${esc(t('shuffle'))}</button></div>`;
     document.getElementById('back').addEventListener('click', () => { R.step = 'spread'; screenRead(); });
     const fan = document.getElementById('fan');
@@ -388,7 +412,6 @@
         b.innerHTML = pi >= 0 ? `<span class="num">${pi + 1}</span>` : '';
       });
       document.getElementById('status').textContent = t('picked', { a: R.picks.length, b: need });
-      document.getElementById('reveal').disabled = R.picks.length !== need;
     };
     fan.addEventListener('click', e => {
       const b = e.target.closest('.fan-card'); if (!b) return;
@@ -399,7 +422,7 @@
     });
     paint();
     document.getElementById('shuffle').addEventListener('click', () => { R.deck = shuffledDeck(); R.picks = []; screenDraw(); });
-    document.getElementById('reveal').addEventListener('click', () => { R.step = 'reveal'; R.revealed = true; window.scrollTo(0, 0); screenRead(); });
+    document.getElementById('reveal').addEventListener('click', () => { const left = need - R.picks.length; if (left > 0) { toast(left === 1 ? t('pickMoreOne') : t('pickMore', { n: left })); return; } R.step = 'reveal'; R.revealed = true; window.scrollTo(0, 0); screenRead(); });
   }
   function drawnCards() {
     const R = S.read;
@@ -498,12 +521,12 @@
         <h3>${esc(t('actionsTitle'))}</h3>
         <div class="sugg">${ch.sugg.filter(x => !R.actions.includes(x)).map((x, i) => `<button type="button" class="qr" data-sugg="${esc(x)}">＋ ${esc(x)}</button>`).join('')}</div>
         <div id="acts">${R.actions.map((a, i) => `<div class="chosen"><span class="dot" aria-hidden="true">•</span><span class="txt">${esc(a)}</span><button class="rm" data-rm="${i}" type="button" aria-label="${esc(t('delete'))}">✕</button></div>`).join('')}</div>
-        <form class="add-row" id="addf"><input id="act" type="text" maxlength="140" placeholder="${esc(t('actionPh'))}"><button class="btn" type="submit">${esc(t('add'))}</button></form>
+        <label class="lbl" for="act">${esc(t('addStepLabel'))}</label><form class="add-row" id="addf"><input id="act" type="text" maxlength="140" placeholder="${esc(t('actionPh'))}"><button class="btn" type="submit">${esc(t('addStep'))}</button></form>
       </div>
       <p class="note">${esc(t('placeholderNote'))}</p>
       <button class="btn gold" id="save" type="button">${esc(c.stepsDone)}</button>` : '';
     $app.innerHTML = `<div class="stack">
-      <div class="topbar read-top">${ch.hist && ch.hist.length ? `<button class="backbtn" id="undo" type="button">‹ ${esc(t('back'))}</button>` : '<span class="spacer"></span>'}<span class="row"><span class="avatar-sm" aria-hidden="true">${personaEmoji(p)}</span><span class="logo-sm">${esc(personaName(p))}</span></span>${CLOSE_BTN}</div>
+      <div class="topbar read-top">${ch.hist && ch.hist.length ? `<button class="backbtn" id="undo" type="button">‹ ${esc(t('back'))}</button>` : '<span class="spacer"></span>'}<span class="row"><span class="avatar-sm" aria-hidden="true">${personaEmoji(p)}</span><span class="reader-name"><span class="logo-sm">${esc(personaName(p))}</span><span class="ai-tag">${esc(t('aiReader'))}</span></span></span>${CLOSE_BTN}</div>
       <div class="thread">${ch.log.map(bubble).join('')}</div>
       ${chips ? `<div class="quick">${chips}</div>` : ''}
       ${stepsPanel}
@@ -630,11 +653,11 @@
         return;
       }
       clearTimeout(armTimer);
-      b.disabled = true;
-      const { error } = await sb.from('readings').delete().eq('id', b.dataset.del);
-      if (error) { toast(t('errorGeneric')); b.disabled = false; disarm(b); return; }
-      S.readingsCache = (S.readingsCache || []).filter(r => r.id !== b.dataset.del);
-      toast(t('deleted')); screenJournal(true);
+      const id = b.dataset.del; const before = S.readingsCache || [];
+      S.readingsCache = before.filter(r => r.id !== id);
+      screenJournal(true);
+      toastUndo(t('deleted'), () => { S.readingsCache = before; if (location.hash.startsWith('#/journal')) screenJournal(true); toast(t('restored')); },
+        async () => { const { error } = await sb.from('readings').delete().eq('id', id); if (error) { S.readingsCache = before; toast(t('errorGeneric')); if (location.hash.startsWith('#/journal')) screenJournal(true); } });
     }));
     const all = document.getElementById('delall');
     if (all) all.addEventListener('click', async () => {
@@ -660,12 +683,13 @@
       <div class="panel stack-sm">
         <h3>${esc(t('steps'))}</h3>
         <div id="acts">${r.action_items.map(a => `<div class="check-row">${checkItem(a)}<button type="button" class="rm" data-rmact="${a.id}" aria-label="${esc(t('delete'))}">✕</button></div>`).join('')}</div>
-        <form class="add-row" id="addf"><input id="act" type="text" maxlength="140" placeholder="${esc(t('actionPh'))}"><button class="btn" type="submit">${esc(t('add'))}</button></form>
+        <label class="lbl" for="act">${esc(t('addStepLabel'))}</label><form class="add-row" id="addf"><input id="act" type="text" maxlength="140" placeholder="${esc(t('actionPh'))}"><button class="btn" type="submit">${esc(t('addStep'))}</button></form>
       </div>
       <div class="panel stack-sm">
         <h3>${esc(t('didItHappen'))}</h3>
         <p class="muted small">${esc(t('outcomeHelp'))}</p>
         <div class="outcomes three" id="outs">${['came_true', 'partly', 'did_not'].map(o => `<button type="button" data-o="${o}" class="${r.outcome === o ? 'on' : ''}" aria-pressed="${r.outcome === o}">${esc(t(o))}</button>`).join('')}</div>
+        <label class="lbl" for="note">${esc(t('outcomeNoteLabel'))}</label>
         <textarea id="note" maxlength="500" placeholder="${esc(t('outcomeNotePh'))}">${esc(r.outcome_note || '')}</textarea>
       </div>
       <div id="aiSlot"></div>
@@ -721,7 +745,7 @@
       <div class="panel stack-sm">
         <label class="field"><span>${esc(t('birthday'))}</span><input id="bday" type="date" max="${new Date().toISOString().slice(0, 10)}" value="${esc(p.birth_date || '')}"></label>
         ${sign ? `<p class="muted small">${sign[4]} ${esc(S.lang === 'th' ? sign[3] : sign[2])}</p>` : ''}
-        <button class="btn ghost" id="savebday" type="button">${esc(t('save'))}</button>
+        <button class="btn ghost" id="savebday" type="button">${esc(t('saveBirthday'))}</button>
       </div>
       <div class="panel stack-sm"><h3>${esc(t('reader'))}</h3>
         <div class="choices two" id="personas">${['tom', 'jasper'].map(x => `<button type="button" class="choice persona ${persona() === x ? 'selected' : ''}" data-p="${x}"><span class="avatar" aria-hidden="true">${personaEmoji(x)}</span><span class="title">${personaName(x)}</span></button>`).join('')}</div></div>
@@ -771,7 +795,7 @@
       if (!S.session || S.session.user.is_anonymous) { screenSignIn(); return; }
       if (!S.profile || !S.cards.length) { noTabs(); loading(); await Promise.all([loadProfile(), loadStatic()]); }
       const onboarded = S.profile.birth_date || S.profile.reader_persona || S.profile.role === 'reader' || localStorage.getItem('sors-onboarded-' + S.session.user.id);
-      let h = location.hash || '#/home'; wm();
+      let h = location.hash || '#/home';
       if (!onboarded) { screenOnboarding(); return; }
       if (S.profile.role === 'reader' && window.SORS_PRO && h.startsWith('#/pro')) { await window.SORS_PRO.route(h); return; }
       if (h.startsWith('#/read')) screenRead();

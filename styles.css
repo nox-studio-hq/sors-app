@@ -1,15 +1,34 @@
 :root {
-  --navy: #0B3B7E;
-  --navy-deep: #082C5E;
-  --gold: #F59C2F;
-  --cream: #F6EEDC;
-  --pink: #DEA0A5;
-  --sky: #BDCFEB;
-  --ink: #1A1A1A;
-  --muted: #5B6476;
-  --line: rgba(11, 59, 126, 0.14);
-  --card-bg: #FFFBF2;
-  --radius: 16px;
+  /* Sors design system tokens (v0.5, Dec 11). Semantic names; old names kept as aliases below. */
+  --background: #FBF6EC;        /* cream.50 */
+  --surface-raised: #FFFFFF;
+  --surface-overlay: #FFFFFF;
+  --fill: #F3EADA;              /* cream.100 */
+  --text-strong: #16203F;       /* ink.900 */
+  --text-weak: #55607A;         /* slate.600 */
+  --action: #1B3F7F;            /* navy.700 */
+  --on-action: #FFFFFF;
+  --stroke-strong: #737E9D;     /* slate.500, 3:1+ for controls */
+  --stroke-weak: #E6DCC8;       /* cream.200, decorative */
+  --text-success: #1F6B45; --text-warning: #8A5300; --text-error: #A8322B;
+  --fill-success: #E2F0E7; --fill-warning: #FBEBD0; --fill-error: #F8E1DE;
+  --deco-gold: #EBA24E; --deco-butter: #F5C873; --deco-pink: #E3A39C; --deco-periwinkle: #6F93D3;
+  --night: #141A45; --night-raised: #1F2A5C; --action-on-night: #8FAAE0;
+  --shadow-raised: 0 1px 2px rgba(22, 32, 63, 0.10), 0 2px 8px rgba(22, 32, 63, 0.08);
+  --shadow-overlay: 0 12px 32px rgba(22, 32, 63, 0.20);
+  --radius-s: 8px; --radius-m: 16px; --radius-l: 32px;
+  /* aliases used across the older rules */
+  --navy: var(--action);
+  --navy-deep: var(--night);
+  --gold: var(--deco-gold);
+  --cream: var(--background);
+  --pink: var(--deco-pink);
+  --sky: #DCE5F5;
+  --ink: var(--text-strong);
+  --muted: var(--text-weak);
+  --line: var(--stroke-weak);
+  --card-bg: var(--surface-raised);
+  --radius: var(--radius-m);
   --tabbar-h: 64px;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
@@ -452,19 +471,165 @@ a.slink { text-decoration: none; color: inherit; display: flex; }
 .jtrash.armed { width: auto; padding: 0 12px; font-size: 13px; white-space: nowrap; }
 [data-rmcard] { min-height: 44px; min-width: 44px; }
 
-/* ---------- watermark (v0.4.1) ---------- */
-/* Home: one faint cat-and-dog line drawing in the corner. The image comes from the private cards bucket (watermark.webp). */
-#app { position: relative; z-index: 1; }
-body.wm-home::before {
-  content: ""; position: fixed; z-index: 0; pointer-events: none;
-  width: 380px; height: 274px;
-  right: calc(max(0px, (100vw - 480px) / 2) - 120px);
-  bottom: calc(var(--tabbar-h) + var(--safe-b) + 6px);
-  background: var(--wm-home, none) no-repeat center / contain;
-  opacity: 0.05;
-}
-/* Reading table: a faint star cloth while picking cards. */
-body.wm-table {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60' fill='none' stroke='%230B3B7E' stroke-opacity='.09' stroke-width='1' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M15 11L16.12 13.879999999999999L19 15L16.12 16.12L15 19L13.879999999999999 16.12L11 15L13.879999999999999 13.879999999999999Z M45 41L46.12 43.88L49 45L46.12 46.12L45 49L43.88 46.12L41 45L43.88 43.88Z M45 12.2L45.504 13.496L46.8 14L45.504 14.504L45 15.8L44.496 14.504L43.2 14L44.496 13.496Z M15 44.2L15.504 45.496L16.8 46L15.504 46.504L15 47.8L14.496 46.504L13.2 46L14.496 45.496Z M30 28.6L30.392 29.608L31.4 30L30.392 30.392L30 31.4L29.608 30.392L28.6 30L29.608 29.608Z'/%3E%3Cpath d='M3 30h4M53 30h4M30 3v4M30 53v4'/%3E%3C/svg%3E");
-  background-size: 60px 60px;
-}
+/* ---------- v0.5: design system pass (Dec 11) ---------- */
+html[lang="th"] { font-synthesis: none; }
+body { background: var(--background); color: var(--text-strong); line-height: 24px; }
+#app { padding-left: 16px; padding-right: 16px; }
+
+/* type scale */
+h1 { font-family: var(--display); font-weight: 700; font-size: 32px; line-height: 40px; letter-spacing: -0.01em; color: var(--text-strong); }
+h2 { font-family: var(--display); font-weight: 700; font-size: 24px; line-height: 32px; letter-spacing: -0.01em; color: var(--text-strong); }
+h3 { font-size: 20px; font-weight: 600; line-height: 28px; color: var(--text-strong); }
+html[lang="th"] h1 { font-family: 'Mitr', sans-serif; font-weight: 500; font-size: 28px; line-height: 40px; letter-spacing: 0; }
+html[lang="th"] h2 { font-family: 'Mitr', sans-serif; font-weight: 500; font-size: 22px; line-height: 32px; letter-spacing: 0; }
+html[lang="th"] h3 { font-weight: 500; font-size: 18px; line-height: 28px; }
+html[lang="th"] body { line-height: 28px; }
+.small, .note, .jitem .date, .sitem .date, .tl-body .date, .mb-label, .presence, .linkbox, .step-from { font-size: 14px; line-height: 20px; }
+html[lang="th"] .small, html[lang="th"] .note { line-height: 24px; }
+.hero .logo { font-size: 40px; line-height: 48px; letter-spacing: 0; }
+.rcard .pos, .msg.cardmsg .pos { text-transform: none; letter-spacing: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
+.rcard .name { font-size: 20px; line-height: 28px; color: var(--text-strong); }
+.msg.cardmsg .name, .choice .title, .sitem .q, .jitem .q, .tl-body .q, .ltitle { font-size: 16px; line-height: 24px; font-weight: 600; color: var(--text-strong); }
+.rcard .meaning, .msg .bubble, .rmsg, .reader-bubble .bubble { font-size: 18px; line-height: 28px; }
+html[lang="th"] .rcard .meaning, html[lang="th"] .msg .bubble, html[lang="th"] .rmsg, html[lang="th"] .reader-bubble .bubble { line-height: 32px; }
+.rcard .kw, .msg.cardmsg .kw, .choice .sub, .lsub { font-size: 14px; line-height: 20px; }
+.bubble.typing { font-style: normal; }
+.stat span, .kpi span { font-size: 14px; line-height: 20px; }
+.stat b, .ring-txt { font-size: 20px; color: var(--text-strong); font-weight: 600; }
+.kpi b, .room-head h2 { font-size: 24px; line-height: 32px; color: var(--text-strong); }
+.stat b small, .kpi b small { font-size: 14px; font-weight: 400; }
+.cq { color: var(--text-strong); }
+.lg-n { color: var(--text-strong); }
+.fan-status { color: var(--text-strong); font-weight: 600; }
+.duebox h3 { color: var(--text-warning); }
+.room .rcard .meaning b { color: var(--text-strong); }
+
+/* buttons: one action colour, three weights */
+.btn { font-size: 16px; font-weight: 600; min-height: 52px; background: var(--action); color: var(--on-action); }
+.btn.gold { background: var(--action); color: var(--on-action); }
+.btn.ghost { background: transparent; color: var(--action); border: 1.5px solid var(--action); }
+.btn.danger { background: transparent; color: var(--action); border: 0; text-decoration: underline; min-height: 48px; }
+.btn.danger.armed { background: var(--text-error); color: #fff; text-decoration: none; }
+.btn.line { background: #06C755; color: var(--text-strong); }
+.btn.sm { min-height: 48px; font-size: 16px; }
+.hello-card .btn, .hello-card .btn.gold { background: var(--action-on-night); color: var(--night); }
+.link, .backbtn, .linkbtn { font-size: 16px; font-weight: 600; min-height: 48px; }
+.textbtn.rmcard { min-height: 48px; color: var(--action); text-decoration: underline; font-size: 14px; }
+.btn:focus-visible, .qr:focus-visible, .choice:focus-visible, .tag:focus-visible, .outcomes button:focus-visible, .seg button:focus-visible, .tabbar a:focus-visible, .closebtn:focus-visible, .rm:focus-visible { outline: 3px solid var(--action); outline-offset: 2px; }
+
+/* controls: 3:1 borders, 48px targets */
+input[type="email"], input[type="text"], input[type="date"], input[type="number"], textarea, .select { border-color: var(--stroke-strong); border-radius: var(--radius-s); background: var(--surface-raised); }
+input:focus, textarea:focus, .select:focus { border-color: var(--action); box-shadow: 0 0 0 1px var(--action); }
+label.field > span, .lbl { font-size: 16px; font-weight: 600; color: var(--text-strong); margin-bottom: 4px; }
+.field-hint { display: block; font-size: 14px; line-height: 20px; color: var(--text-weak); margin: 0 0 8px; }
+.choice, .outcomes button, .tag, .emoji, .seg, .stat, .kpi { border-color: var(--stroke-strong); }
+.choice .title { color: var(--text-strong); }
+.choice.selected { background: var(--fill); border-color: var(--action); }
+.outcomes button { min-height: 48px; font-size: 16px; font-weight: 600; color: var(--text-strong); }
+.outcomes button.on { background: var(--action); border-color: var(--action); color: var(--on-action); }
+.tag { min-height: 48px; font-size: 16px; font-weight: 600; color: var(--text-strong); }
+.tag.on { background: var(--action); border-color: var(--action); color: var(--on-action); }
+.seg button { min-height: 48px; font-size: 16px; font-weight: 600; }
+.seg.three button, .readcard .topbar .seg button { font-size: 14px; min-height: 48px; }
+.qr { min-height: 48px; font-size: 16px; font-weight: 600; border-color: var(--action); color: var(--action); }
+.qr.primary { background: var(--action); color: var(--on-action); }
+.checkline { min-height: 48px; font-size: 16px; }
+.rm, .closebtn, .backbtn, [data-rmcard] { min-width: 48px; min-height: 48px; }
+.rm { flex-basis: 48px; width: 48px; height: 48px; }
+.closebtn { width: 48px; height: 48px; flex-basis: 48px; background: var(--fill); color: var(--text-strong); }
+.read-top .spacer { width: 48px; height: 48px; }
+.jtrash { min-width: 48px; height: 48px; border-color: var(--stroke-strong); }
+.jtrash.armed { background: var(--text-error); border-color: var(--text-error); }
+.check .box { border-color: var(--action); }
+.check.done .box { background: var(--action); }
+.check.done .txt { text-decoration: none; }
+.tabbar a { font-size: 12px; font-weight: 600; line-height: 16px; color: var(--text-weak); }
+.tabbar a.on { color: var(--action); }
+.tabbar { background: rgba(251, 246, 236, 0.96); border-top-color: var(--stroke-weak); }
+
+/* chips: neutral outcomes with icons, not green and red */
+.chip, .badge { font-size: 12px; line-height: 16px; padding: 4px 10px; background: var(--fill); color: var(--text-strong); }
+.chip.came_true, .chip.partly, .chip.did_not { background: var(--fill); color: var(--text-strong); }
+.chip.came_true::before { content: '✓'; }
+.chip.partly::before { content: '◐'; }
+.chip.did_not::before { content: '✕'; }
+.chip.good { background: var(--deco-butter); color: var(--text-strong); }
+.rcard .orient, .msg.cardmsg .orient { background: var(--fill); color: var(--text-strong); font-size: 12px; line-height: 16px; padding: 4px 10px; }
+.rcard .orient.rev, .msg.cardmsg .orient.rev { background: var(--deco-gold); color: var(--text-strong); }
+.badge { background: var(--deco-pink); }
+
+/* journal charts: neutral tints that differ in lightness */
+.seg.came_true, .dot.came_true, .tl-dot.came_true { background: var(--action); }
+.seg.partly, .dot.partly, .tl-dot.partly { background: var(--deco-periwinkle); }
+.seg.did_not, .dot.did_not, .tl-dot.did_not { background: var(--stroke-strong); }
+.seg.pending, .dot.pending, .tl-dot { background: var(--stroke-weak); }
+.stackbar, .mb-track { background: var(--fill); }
+.mb-fill { background: var(--action); }
+.lg .dot.came_true + .lg-label::before { content: '✓ '; }
+.lg .dot.partly + .lg-label::before { content: '◐ '; }
+.lg .dot.did_not + .lg-label::before { content: '✕ '; }
+
+/* system status keeps status colours (feedback, not outcomes) */
+.presence.on i, .vdot.on { background: var(--text-success); box-shadow: none; }
+.presence.on { color: var(--text-success); }
+.vdot.connecting, .vdot.waiting { background: var(--text-warning); }
+.vdot.failed, .vdot.denied { background: var(--text-error); }
+.presence i, .vdot { background: var(--stroke-strong); }
+
+/* surfaces, radius, shadow */
+.panel { border-color: var(--stroke-weak); padding: 24px; }
+.hello-card { border-radius: var(--radius-m); background: linear-gradient(160deg, var(--action) 0%, var(--night-raised) 100%); }
+.duebox { border-color: var(--deco-gold); background: var(--fill-warning); }
+.panel.private, .keep { background: var(--fill); border-color: var(--stroke-weak); }
+.share { border-color: var(--deco-gold); background: var(--fill); }
+.choice.selected, .emoji.on, .deck.on { box-shadow: 0 0 0 1px var(--action) inset; }
+.emoji.on { background: var(--fill); }
+.stat, .kpi { border-radius: var(--radius-s); }
+.rcard .img, .msg.cardmsg .cimg, .deck-art span { box-shadow: var(--shadow-raised); }
+.fan-card { box-shadow: var(--shadow-raised); }
+.fan-card.picked { box-shadow: 0 0 0 3px var(--deco-gold), var(--shadow-overlay); }
+.sheet { background: var(--surface-overlay); border-radius: var(--radius-l) var(--radius-l) 0 0; padding: 24px 16px calc(24px + var(--safe-b)); box-shadow: var(--shadow-overlay); }
+.sheet-wrap { background: rgba(20, 26, 69, 0.5); }
+.toast { background: var(--text-strong); border-radius: var(--radius-m); padding: 12px 16px; font-size: 16px; }
+.sparkle { background: linear-gradient(160deg, var(--deco-butter), var(--deco-pink)); }
+.hero .moon { background: radial-gradient(circle at 35% 35%, var(--deco-butter), var(--deco-gold)); box-shadow: 0 0 0 10px rgba(235, 162, 78, 0.15); }
+.tl-dot { border-color: var(--background); }
+.chosen .dot { color: var(--deco-gold); }
+.chip.live { background: var(--fill-success); color: var(--text-success); }
+.chip.live::before { content: "●"; }
+.lbl + .field-hint { margin-top: 4px; }
+label.lbl { margin-top: 0; }
+.add-row .btn { min-width: 96px; white-space: nowrap; }
+.tabbar { display: flex; }
+.tabbar a { flex: 1 1 0; min-width: 0; }
+
+/* ---------- v0.5b: heuristic review fixes, matched to the design system components (Dec 11) ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.dots { display: inline-flex; gap: 4px; align-items: center; height: 28px; }
+.dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--text-weak); animation: dot 1.2s infinite ease-in-out; }
+.dots i:nth-child(2) { animation-delay: .15s; } .dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes dot { 0%, 80%, 100% { opacity: .3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+.read-actions { gap: 8px; }
+.helpbtn { font-weight: 600; font-size: 18px; }
+.read-top .spacer { flex: 0 0 48px; }
+.reader-name { display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1.1; }
+.ai-tag { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--text-weak); }
+.help-list { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+.help-list li { font-size: 16px; line-height: 24px; }
+html[lang="th"] .help-list li { line-height: 28px; }
+.toast { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.toast-undo { background: none; border: 0; color: var(--action-on-night); font-weight: 600; text-decoration: underline; min-height: 48px; padding: 0 4px; font-size: 16px; }
+.btn.danger { color: var(--text-error); }
+.btn.danger.armed { color: #fff; }
+.tabbar a.on .ico svg { stroke-width: 2.4; }
+.tabbar a.on .ico svg path, .tabbar a.on .ico svg circle { fill: color-mix(in srgb, currentColor 18%, transparent); }
+.seg.did_not, .dot.did_not { background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.55) 0 2px, transparent 2px 5px); }
+.lg .dot.pending + .lg-label::before { content: '○ '; }
+textarea#note, textarea#notes { min-height: 120px; }
+input[type="email"], input[type="text"], input[type="date"], input[type="number"] { min-height: 52px; }
+html[lang="th"] .btn { padding-left: 24px; padding-right: 24px; }
+html[lang="th"] .qr, html[lang="th"] .tag { padding-left: 20px; padding-right: 20px; }
+html[lang="th"] .btn, html[lang="th"] .qr, html[lang="th"] .tag, html[lang="th"] .outcomes button { font-weight: 500; }
+.draft-note .linkbtn { color: #fff; }
+.room-head h2 a { display: inline-flex; align-items: center; min-height: 48px; }
+.app-logo { display: block; width: 112px; height: 112px; margin: 0 auto 16px; border-radius: 25px; box-shadow: var(--shadow-raised); }

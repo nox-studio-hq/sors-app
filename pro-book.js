@@ -104,7 +104,7 @@
     return { list, clients: clients || [], due: list.filter(s => isDue(s, remind[s.client_id])) };
   }
   const chipFor = s => {
-      if (s.mode === 'sors' && s.status === 'open') return `<span class="chip came_true">${esc(t('liveChip'))}</span>`;
+      if (s.mode === 'sors' && s.status === 'open') return `<span class="chip live">${esc(t('liveChip'))}</span>`;
       if (s.outcome && s.outcome !== 'pending') return outcomeChip(s.outcome);
       return `<span class="chip">${esc(s.card_sent_at ? t('cardSentChip') : t('draftChip'))}</span>`;
     };
@@ -266,7 +266,7 @@
           <div>${pos ? `<div class="pos">${esc(pos)}</div>` : ''}<div class="name">${esc(L(card, 'name'))}</div>
             <span class="orient ${c.is_reversed ? 'rev' : ''}">${esc(c.is_reversed ? t('reversed') : t('upright'))}</span>
             <div class="kw">${esc(L(card, c.is_reversed ? 'keywords_rev' : 'keywords_up'))}</div>
-            <button type="button" class="textbtn rmcard" data-rmcard="${c.id}">✕ ${esc(t('delete'))}</button></div></div>`;
+            <button type="button" class="textbtn rmcard" data-rmcard="${c.id}">${esc(t('removeCard'))}</button></div></div>`;
       }).join('');
       const sent = !!s.card_sent_at;
       $app.innerHTML = `<div class="stack">
@@ -295,7 +295,7 @@
           <textarea id="smsg" maxlength="2000" placeholder="${esc(t('messagePh'))}">${esc(s.message || '')}</textarea>
           <h3>${esc(t('actionsForClient'))}</h3>
           <div>${st.acts.map(a => `<div class="check-row"><div class="check ${a.is_done ? 'done' : ''}"><span class="box" aria-hidden="true">${a.is_done ? '✓' : ''}</span><span class="txt">${esc(a.text)}</span></div><button type="button" class="rm" data-rmact="${a.id}" aria-label="${esc(t('delete'))}">✕</button></div>`).join('')}</div>
-          <form class="add-row" id="actf"><input id="actin" type="text" maxlength="140" placeholder="${esc(t('actionPh2'))}"><button class="btn" type="submit">${esc(t('add'))}</button></form>
+          <label class="lbl" for="actin">${esc(t('addStepLabel'))}</label><form class="add-row" id="actf"><input id="actin" type="text" maxlength="140" placeholder="${esc(t('actionPh2'))}"><button class="btn" type="submit">${esc(t('addStep'))}</button></form>
         </div>
 
         <div class="panel stack-sm private">
