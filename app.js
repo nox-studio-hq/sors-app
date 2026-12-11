@@ -725,15 +725,18 @@
 
   // ---------- start ----------
   document.documentElement.lang = S.lang;
+  let booted = false;
   sb.auth.onAuthStateChange((event, session) => {
     const had = !!S.session; S.session = session;
+    if (!booted) return; // the first render happens in boot(), after every script has loaded
     if (event === 'SIGNED_IN' && !had) {
       if (location.hash.includes('access_token') || location.hash.includes('error')) history.replaceState(null, '', location.pathname + '#/home');
       render();
     }
     if (event === 'SIGNED_OUT') { S.profile = null; render(); }
   });
-  sb.auth.getSession().then(({ data }) => {
+  const boot = () => sb.auth.getSession().then(({ data }) => {
+    booted = true;
     S.session = data.session;
     if (location.hash.includes('access_token')) history.replaceState(null, '', location.pathname + '#/home');
     if (location.hash.includes('error_description')) {
@@ -742,4 +745,6 @@
     }
     render();
   });
+  // wait until all scripts (pro.js, chat lines) have run before the first render
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
