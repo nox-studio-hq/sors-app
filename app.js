@@ -134,6 +134,33 @@
     } catch (e) { /* keep fallbacks */ }
   })();
 
+  // ---------- card zoom ----------
+  function openZoom(cardId, rev, pos) {
+    const card = S.cardById[cardId]; if (!card) return;
+    const prev = document.activeElement;
+    const w = document.createElement('div'); w.className = 'zoom-wrap'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', L(card, 'name'));
+    w.innerHTML = `<div class="zoom-card ${rev ? 'rev' : ''}" style="background-image:url('${imgUrl(card.id)}')" role="img" aria-label="${esc(L(card, 'name'))}"></div>
+      <div class="zoom-strip">${pos ? `<span class="small muted">${esc(pos)}</span>` : ''}<span class="zoom-name">${esc(L(card, 'name'))}</span>
+        <span class="orient ${rev ? 'rev' : ''}">${esc(rev ? t('reversed') : t('upright'))}</span></div>
+      <button type="button" class="closebtn zoom-close" aria-label="${esc(t('zoomClose'))}">${fa('xmark', '✕')}</button>`;
+    const close = () => { w.remove(); document.removeEventListener('keydown', onKey); if (prev && prev.focus) prev.focus(); };
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    w.addEventListener('click', e => { if (e.target === w || e.target.closest('.zoom-close')) close(); });
+    document.addEventListener('keydown', onKey);
+    document.body.appendChild(w); w.querySelector('.zoom-close').focus();
+  }
+  document.addEventListener('click', e => { const z = e.target.closest('[data-zoom]'); if (z) openZoom(z.dataset.zoom, z.dataset.rev === '1', z.dataset.pos); });
+
+  // ---------- crisis reply ----------
+  // Heavy topics switch to a plain support panel: no character voice, never blocks the conversation.
+  const CRISIS_RE = /\b(suicid\w*|kill(ing)? myself|end(ing)? (my|it all|my life)|self[- ]?harm\w*|hurt(ing)? myself|want(ed)? to die|don'?t want to (live|be alive|wake up)|no reason to live)\b|ฆ่าตัวตาย|อยากตาย|ทำร้ายตัวเอง|ไม่อยากมีชีวิต|จบชีวิต|ไม่อยากอยู่แล้ว/i;
+  const isCrisis = text => CRISIS_RE.test(String(text || ''));
+  function crisisPanel() {
+    const us = `<li><span class="small">${esc(t('crisisUS'))}</span><a href="tel:988">${esc(t('crisisUSCall'))}</a></li>`;
+    const th = `<li><span class="small">${esc(t('crisisTH1'))}</span><a href="tel:1323">${esc(t('crisisTH1Call'))}</a></li><li><span class="small">${esc(t('crisisTH2'))}</span><a href="tel:1669">${esc(t('crisisTH2Call'))}</a></li>`;
+    return `<div class="panel crisis" role="region" aria-label="${esc(t('crisisLabel'))}"><p class="crisis-lead">${esc(t('crisisBody'))}</p><ul>${S.lang === 'th' ? th + us : us + th}</ul><p class="small muted">${esc(t('crisisNote'))}</p></div>`;
+  }
+
   // ---------- layout pieces ----------
   function tabs(active) {
     const svg = d => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -154,7 +181,7 @@
   function noTabs() { $tabbar.hidden = true; document.body.classList.add('no-tabs'); }
   function loading() { $app.innerHTML = '<div class="loading"><div class="spinner" aria-label="Loading"></div></div>'; }
   function langSeg(id) {
-    return `<div class="seg" id="${id}"><button type="button" data-lang="en" class="${S.lang === 'en' ? 'on' : ''}">English</button><button type="button" data-lang="th" class="${S.lang === 'th' ? 'on' : ''}">ไทย</button></div>`;
+    return `<div class="seg" id="${id}" role="radiogroup" aria-label="Language"><button type="button" role="radio" aria-checked="${S.lang === 'en'}" data-lang="en" class="${S.lang === 'en' ? 'on' : ''}">English</button><button type="button" role="radio" aria-checked="${S.lang === 'th'}" data-lang="th" class="${S.lang === 'th' ? 'on' : ''}" lang="th">ไทย</button></div>`;
   }
   function bindLangSeg(id, after) {
     const el = document.getElementById(id); if (!el) return;
@@ -386,9 +413,14 @@
         <span class="chip">${esc(t(R.topic))}</span>
         <div><label class="lbl" for="q">${esc(t('questionLabel'))}</label><span class="field-hint">${esc(t('questionHelp'))}</span>
         <textarea id="q" maxlength="300" placeholder="${esc(t('questionPh'))}">${esc(R.question)}</textarea></div>
+        <div id="crisisSlot"></div>
         <button class="btn" id="next" type="button">${esc(t('nextSpread'))}</button></div>`;
       document.getElementById('back').addEventListener('click', () => { R.question = document.getElementById('q').value; R.step = 'topic'; screenRead(); });
-      document.getElementById('next').addEventListener('click', () => { R.question = document.getElementById('q').value.trim(); R.step = 'spread'; screenRead(); });
+      document.getElementById('next').addEventListener('click', () => {
+        const q = document.getElementById('q').value.trim(); const slot = document.getElementById('crisisSlot');
+        if (isCrisis(q) && !slot.innerHTML) { slot.innerHTML = crisisPanel(); slot.scrollIntoView({ block: 'nearest' }); return; } // show support first; a second tap continues
+        R.question = q; R.step = 'spread'; screenRead();
+      });
     } else if (R.step === 'spread') {
       noTabs();
       const subs = { 'one-card': 'spreadSub_one', 'three-card': 'spreadSub_three', 'celtic-cross': 'spreadSub_celtic' };
@@ -411,7 +443,8 @@
       <div class="fan-wrap" id="fan" aria-label="Deck"></div>
       <p class="fan-status" id="status"></p>
       <button class="btn gold" id="reveal" type="button">${esc(t('reveal'))}</button>
-      <button class="btn ghost" id="shuffle" type="button">${esc(t('shuffle'))}</button></div>`;
+      <button class="btn ghost" id="shuffle" type="button">${esc(t('shuffle'))}</button>
+      <button class="link" id="autoPick" type="button">${esc(t('autoPick'))}</button></div>`;
     document.getElementById('back').addEventListener('click', () => { R.step = 'spread'; screenRead(); });
     const fan = document.getElementById('fan');
     const n = R.deck.length; const span = 110; // degrees
@@ -449,6 +482,11 @@
     });
     paint();
     document.getElementById('shuffle').addEventListener('click', () => { R.deck = shuffledDeck(); R.picks = []; screenDraw(); });
+    document.getElementById('autoPick').addEventListener('click', () => {
+      const free = R.deck.map((_, i) => i).filter(i => !R.picks.includes(i));
+      while (R.picks.length < need && free.length) R.picks.push(free.splice(Math.floor(Math.random() * free.length), 1)[0]);
+      paint();
+    });
     document.getElementById('reveal').addEventListener('click', () => { const left = need - R.picks.length; if (left > 0) { toast(left === 1 ? t('pickMoreOne') : t('pickMore', { n: left })); return; } R.step = 'reveal'; R.revealed = true; window.scrollTo(0, 0); screenRead(); });
   }
   function drawnCards() {
@@ -470,6 +508,13 @@
   function chatStart() {
     const R = S.read; const p = persona(); const c = C();
     R.chat = { log: [], step: 'moodStart', idx: -1, mood: null, sugg: [], hist: [] };
+    if (isCrisis(R.question)) {
+      // Heavy topic: no character voice, no quoting the question back, start gently in calm mode.
+      R.crisis = true; R.chat.mood = 'worried'; R.chat.step = 'intro';
+      R.chat.log.push({ who: 'reader', text: calm(c[p].moodStart.worried) });
+      return;
+    }
+    R.crisis = false;
     let intro = R.question ? fill(c[p].introQ, { q: R.question }) : fill(c[p].intro, { topic: topicWord(R.topic) });
     if (R.question && /[?!.？！。]$/.test(R.question.trim())) intro = intro.replace('”.', '”');
     R.chat.log.push({ who: 'reader', text: intro });
@@ -531,7 +576,7 @@
       if (m.who === 'reader') return `<div class="msg reader ${m._seen ? '' : 'pop'}"><div class="avatar" aria-hidden="true">${personaAvatar(p)}</div><div class="bubble">${esc(m.text)}</div></div>`;
       if (m.who === 'me') return `<div class="msg me ${m._seen ? '' : 'pop'}"><div class="bubble">${esc(m.text)}</div></div>`;
       const card = S.cardById[m.d.card_id];
-      return `<div class="msg cardmsg ${m._seen ? '' : 'flip-in'}"><div class="cimg ${m.d.is_reversed ? 'rev' : ''}" style="background-image:url('${imgUrl(card.id)}')" role="img" aria-label="${esc(L(card, 'name'))}"></div>
+      return `<div class="msg cardmsg ${m._seen ? '' : 'flip-in'}"><button type="button" class="cimg ${m.d.is_reversed ? 'rev' : ''}" style="background-image:url('${imgUrl(card.id)}')" data-zoom="${card.id}" data-rev="${m.d.is_reversed ? 1 : 0}" data-pos="${esc(m.d.position_label || '')}" aria-label="${esc(t('zoomCard', { name: L(card, 'name') }))}"></button>
         <div class="cmeta">${m.d.position_label ? `<div class="pos">${esc(m.d.position_label)}</div>` : ''}<div class="name">${esc(L(card, 'name'))}</div>
         <span class="orient ${m.d.is_reversed ? 'rev' : ''}">${esc(m.d.is_reversed ? t('reversed') : t('upright'))}</span>
         <div class="kw">${esc(L(card, m.d.is_reversed ? 'keywords_rev' : 'keywords_up'))}</div></div></div>`;
@@ -554,6 +599,7 @@
       <button class="btn gold" id="save" type="button">${esc(c.stepsDone)}</button>` : '';
     $app.innerHTML = `<div class="stack">
       <div class="topbar read-top">${ch.hist && ch.hist.length ? `<button class="backbtn" id="undo" type="button">${fa('chevron-left', '‹')} ${esc(t('back'))}</button>` : '<span class="spacer"></span>'}<span class="row"><span class="avatar-sm" aria-hidden="true">${personaEmoji(p)}</span><span class="reader-name"><span class="logo-sm">${esc(personaName(p))}</span><span class="ai-tag">${esc(t('aiReader'))}</span></span></span>${CLOSE_BTN}</div>
+      ${R.crisis ? crisisPanel() : ''}
       <div class="thread">${ch.log.map(bubble).join('')}</div>
       ${chips ? `<div class="quick">${chips}</div>` : ''}
       ${stepsPanel}
@@ -817,7 +863,7 @@
 
   // ---------- shared API for reader mode (pro.js) ----------
   window.SORS = { S, sb, t, esc, L, toast, go, tabs, noTabs, loading, journalItem, bindJournalItems, imgUrl, cardBlock, positionLabel, shuffledDeck,
-    fa, saveProfile, loadStatic, setLang, langSeg, bindLangSeg, fmtDate, signFor, persona, personaName, personaEmoji, personaAvatar,
+    fa, isCrisis, crisisPanel, saveProfile, loadStatic, setLang, langSeg, bindLangSeg, fmtDate, signFor, persona, personaName, personaEmoji, personaAvatar,
     $app, $tabbar, rerender: () => render() };
 
   // ---------- router ----------

@@ -743,3 +743,33 @@ html[data-theme="dark"] .rcard .orient.rev, html[data-theme="dark"] .msg.cardmsg
 /* Selected and primary states keep their action fill in dark mode */
 html[data-theme="dark"] .qr.primary, html[data-theme="dark"] .tag.on, html[data-theme="dark"] .outcomes button.on { background: var(--action); border-color: var(--action); color: var(--on-action); }
 html[data-theme="dark"] .choice.selected, html[data-theme="dark"] .emoji.on { background: var(--fill); border-color: var(--action); }
+
+/* ---------- v0.8: remaining design system components ---------- */
+/* CrisisReply: plain panel, tappable 48px number rows on fill */
+.crisis .crisis-lead { margin: 0 0 12px; font-size: 18px; line-height: 28px; }
+html[lang="th"] .crisis .crisis-lead { line-height: 32px; }
+.crisis ul { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.crisis li { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; border-radius: var(--radius-s); background: var(--fill); }
+.crisis li a { font-weight: 600; color: var(--action); white-space: nowrap; min-height: 32px; display: inline-flex; align-items: center; }
+/* BottomSheet grab handle */
+.sheet::before { content: ""; display: block; width: 40px; height: 4px; border-radius: 999px; background: var(--stroke-weak); margin: -8px auto 16px; }
+/* CardFan alternative: tertiary "Shuffle and pick for me" */
+#autoPick { display: block; margin: 0 auto; min-height: 48px; }
+/* TarotCard zoom: scrim, card ~260px, name strip on a solid surface */
+.msg.cardmsg button.cimg { border: 0; padding: 0; cursor: zoom-in; }
+.zoom-wrap { position: fixed; inset: 0; z-index: 60; background: var(--scrim, rgba(20, 26, 69, 0.5)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px 16px calc(24px + var(--safe-b)); animation: zoomIn .5s ease-out; }
+.zoom-card { width: min(260px, 70vw); aspect-ratio: 768 / 1360; border-radius: var(--radius-s); background: var(--action) center / cover no-repeat; box-shadow: var(--shadow-overlay); }
+.zoom-card.rev { transform: rotate(180deg); }
+.zoom-strip { min-width: 220px; max-width: 320px; background: var(--surface-overlay); border-radius: var(--radius-m); padding: 12px 16px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; box-shadow: var(--shadow-overlay); }
+.zoom-name { font-size: 20px; line-height: 28px; font-weight: 600; color: var(--text-strong); }
+.zoom-strip .orient { display: inline-flex; padding: 2px 10px; border-radius: var(--radius-s); font-size: 12px; font-weight: 600; background: var(--fill); color: var(--text-strong); }
+.zoom-strip .orient.rev { background: var(--deco-gold); color: #16203F; }
+.zoom-close { position: absolute; top: calc(16px + var(--safe-t)); right: 16px; }
+@keyframes zoomIn { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+/* Motion: with reduced motion, every movement becomes a short fade */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .2s !important; animation-iteration-count: 1 !important; transition-duration: .2s !important; scroll-behavior: auto !important; }
+  .zoom-wrap { animation-name: fadeOnly; }
+  .fan-card { transition: none !important; }
+}
+@keyframes fadeOnly { from { opacity: 0; } to { opacity: 1; } }
