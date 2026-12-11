@@ -609,8 +609,8 @@
     const done = steps.filter(a => a.is_done).length;
     const pct = steps.length ? Math.round(done / steps.length * 100) : 0;
     const R = 34, C2 = 2 * Math.PI * R;
-    const ring = `<svg viewBox="0 0 84 84" width="84" height="84" aria-hidden="true"><circle cx="42" cy="42" r="${R}" fill="none" stroke="#E6ECF5" stroke-width="10"/>
-      <circle cx="42" cy="42" r="${R}" fill="none" stroke="#0B3B7E" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C2}" stroke-dashoffset="${C2 * (1 - pct / 100)}" transform="rotate(-90 42 42)"/></svg>`;
+    const ring = `<svg viewBox="0 0 84 84" width="84" height="84" aria-hidden="true"><circle cx="42" cy="42" r="${R}" fill="none" stroke="#F4E7CF" stroke-width="10"/>
+      <circle cx="42" cy="42" r="${R}" fill="none" stroke="#F9A82B" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C2}" stroke-dashoffset="${C2 * (1 - pct / 100)}" transform="rotate(-90 42 42)"/></svg>`;
     const order = ['came_true', 'partly', 'did_not', 'pending'];
     const count = {}; order.forEach(o => { count[o] = readings.filter(r => r.outcome === o).length; });
     const decided = readings.length - count.pending;

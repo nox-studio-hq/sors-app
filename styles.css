@@ -1,18 +1,18 @@
 :root {
   /* Sors design system tokens (v0.5, Dec 11). Semantic names; old names kept as aliases below. */
-  --background: #FBF6EC;        /* cream.50 */
+  --background: #FBF4E6;        /* cream.50 (warmer, Dec 11) */
   --surface-raised: #FFFFFF;
   --surface-overlay: #FFFFFF;
-  --fill: #F3EADA;              /* cream.100 */
+  --fill: #F4E7CF;              /* cream.100 */
   --text-strong: #16203F;       /* ink.900 */
   --text-weak: #55607A;         /* slate.600 */
-  --action: #1B3F7F;            /* navy.700 */
+  --action: #0E2A5A;            /* navy.700 (deeper, matches the icon) */
   --on-action: #FFFFFF;
   --stroke-strong: #737E9D;     /* slate.500, 3:1+ for controls */
-  --stroke-weak: #E6DCC8;       /* cream.200, decorative */
+  --stroke-weak: #E8D9BE;       /* cream.200, decorative */
   --text-success: #1F6B45; --text-warning: #8A5300; --text-error: #A8322B;
   --fill-success: #E2F0E7; --fill-warning: #FBEBD0; --fill-error: #F8E1DE;
-  --deco-gold: #EBA24E; --deco-butter: #F5C873; --deco-pink: #E3A39C; --deco-periwinkle: #6F93D3;
+  --deco-gold: #F9A82B; --action-on-night-gold: #F9A82B; --deco-butter: #F5C873; --deco-pink: #E3A39C; --deco-periwinkle: #6F93D3;
   --night: #141A45; --night-raised: #1F2A5C; --action-on-night: #8FAAE0;
   --shadow-raised: 0 1px 2px rgba(22, 32, 63, 0.10), 0 2px 8px rgba(22, 32, 63, 0.08);
   --shadow-overlay: 0 12px 32px rgba(22, 32, 63, 0.20);
@@ -512,7 +512,7 @@ html[lang="th"] .rcard .meaning, html[lang="th"] .msg .bubble, html[lang="th"] .
 .btn.danger.armed { background: var(--text-error); color: #fff; text-decoration: none; }
 .btn.line { background: #06C755; color: var(--text-strong); }
 .btn.sm { min-height: 48px; font-size: 16px; }
-.hello-card .btn, .hello-card .btn.gold { background: var(--action-on-night); color: var(--night); }
+.hello-card .btn, .hello-card .btn.gold { background: var(--action-on-night-gold); color: var(--text-strong); }
 .link, .backbtn, .linkbtn { font-size: 16px; font-weight: 600; min-height: 48px; }
 .textbtn.rmcard { min-height: 48px; color: var(--action); text-decoration: underline; font-size: 14px; }
 .btn:focus-visible, .qr:focus-visible, .choice:focus-visible, .tag:focus-visible, .outcomes button:focus-visible, .seg button:focus-visible, .tabbar a:focus-visible, .closebtn:focus-visible, .rm:focus-visible { outline: 3px solid var(--action); outline-offset: 2px; }
@@ -545,7 +545,7 @@ label.field > span, .lbl { font-size: 16px; font-weight: 600; color: var(--text-
 .check.done .txt { text-decoration: none; }
 .tabbar a { font-size: 12px; font-weight: 600; line-height: 16px; color: var(--text-weak); }
 .tabbar a.on { color: var(--action); }
-.tabbar { background: rgba(251, 246, 236, 0.96); border-top-color: var(--stroke-weak); }
+.tabbar { background: rgba(251, 244, 230, 0.96); border-top-color: var(--stroke-weak); }
 
 /* chips: neutral outcomes with icons, not green and red */
 .chip, .badge { font-size: 12px; line-height: 16px; padding: 4px 10px; background: var(--fill); color: var(--text-strong); }
@@ -592,7 +592,7 @@ label.field > span, .lbl { font-size: 16px; font-weight: 600; color: var(--text-
 .sheet-wrap { background: rgba(20, 26, 69, 0.5); }
 .toast { background: var(--text-strong); border-radius: var(--radius-m); padding: 12px 16px; font-size: 16px; }
 .sparkle { background: linear-gradient(160deg, var(--deco-butter), var(--deco-pink)); }
-.hero .moon { background: radial-gradient(circle at 35% 35%, var(--deco-butter), var(--deco-gold)); box-shadow: 0 0 0 10px rgba(235, 162, 78, 0.15); }
+.hero .moon { background: radial-gradient(circle at 35% 35%, var(--deco-butter), var(--deco-gold)); box-shadow: 0 0 0 10px rgba(249, 168, 43, 0.15); }
 .tl-dot { border-color: var(--background); }
 .chosen .dot { color: var(--deco-gold); }
 .chip.live { background: var(--fill-success); color: var(--text-success); }
@@ -646,6 +646,10 @@ body.wm-home::before {
 }
 /* Reading table: a faint star cloth while picking cards. */
 body.wm-table {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60' fill='none' stroke='%231B3F7F' stroke-opacity='.09' stroke-width='1' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M15 11L16.12 13.879999999999999L19 15L16.12 16.12L15 19L13.879999999999999 16.12L11 15L13.879999999999999 13.879999999999999Z M45 41L46.12 43.88L49 45L46.12 46.12L45 49L43.88 46.12L41 45L43.88 43.88Z M45 12.2L45.504 13.496L46.8 14L45.504 14.504L45 15.8L44.496 14.504L43.2 14L44.496 13.496Z M15 44.2L15.504 45.496L16.8 46L15.504 46.504L15 47.8L14.496 46.504L13.2 46L14.496 45.496Z M30 28.6L30.392 29.608L31.4 30L30.392 30.392L30 31.4L29.608 30.392L28.6 30L29.608 29.608Z'/%3E%3Cpath d='M3 30h4M53 30h4M30 3v4M30 53v4'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60' fill='none' stroke='%230E2A5A' stroke-opacity='.09' stroke-width='1' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M15 11L16.12 13.879999999999999L19 15L16.12 16.12L15 19L13.879999999999999 16.12L11 15L13.879999999999999 13.879999999999999Z M45 41L46.12 43.88L49 45L46.12 46.12L45 49L43.88 46.12L41 45L43.88 43.88Z M45 12.2L45.504 13.496L46.8 14L45.504 14.504L45 15.8L44.496 14.504L43.2 14L44.496 13.496Z M15 44.2L15.504 45.496L16.8 46L15.504 46.504L15 47.8L14.496 46.504L13.2 46L14.496 45.496Z M30 28.6L30.392 29.608L31.4 30L30.392 30.392L30 31.4L29.608 30.392L28.6 30L29.608 29.608Z'/%3E%3Cpath d='M3 30h4M53 30h4M30 3v4M30 53v4'/%3E%3C/svg%3E");
   background-size: 60px 60px;
 }
+
+/* ---------- v0.5c: energetic palette from the icon art (Dec 11) ---------- */
+.hello-card .stars { color: var(--deco-gold); opacity: 1; }
+.ring svg circle:last-child { stroke: var(--deco-gold); }
