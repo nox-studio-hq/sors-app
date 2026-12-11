@@ -75,7 +75,8 @@
     const { data: signed, error: e3 } = await sb.storage.from(cfg.cardsBucket).createSignedUrls(paths, 60 * 60 * 12);
     if (e3) throw e3;
     signed.forEach(s => { if (s.signedUrl) S.urls[s.path] = s.signedUrl; });
-    S.backUrl = S.urls['card-back.webp'] || '';
+    // Card back lives in the app itself (triple moon, Dec 11), not the private bucket.
+    S.backUrl = 'card-back.webp';
     if (S.urls['watermark.webp']) document.documentElement.style.setProperty('--wm-home', `url('${S.urls['watermark.webp']}')`);
     // warm the cache for the card back
     if (S.backUrl) { const i = new Image(); i.src = S.backUrl; }
