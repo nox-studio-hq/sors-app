@@ -7,13 +7,17 @@
 
   // ---------- text ----------
   Object.assign(window.SORS_I18N.en, {
-    howUse: 'How will you use Sors?',
-    useSelf: 'For myself', useSelfSub: 'Readings, journal and steps for my own life',
-    useReader: 'I read for clients', useReaderSub: 'Run live sessions, keep a client list, use the Sors deck',
+    howUse: 'Do you also read for clients?',
+    useSelf: 'Just for myself', useSelfSub: 'Readings, journal and steps for my own life',
+    useReader: 'I also read for clients', useReaderSub: 'Adds a client book, session log and reading cards. Your own journal stays.',
+    readerTools: 'Reading for clients', readerToolsOn: 'Reader tools are on. Clients is in your tabs, and check-ins show on Home.',
+    readerToolsOff: 'Do you read tarot for clients? Turn on reader tools to keep a client book and send reading cards.',
+    turnOnReader: 'Turn on reader tools', turnOffReader: 'Turn off reader tools', editReaderPage: 'Edit my reader page',
+    notNow: 'Not now', leaveSure: 'Tap again to leave the session', clientsToday: 'Your clients', draftsLbl: 'Not sent yet',
+    allSessions: 'All sessions', homeLbl: 'Home',
     mode: 'Mode', modeReaderNow: 'You’re in reader mode (for fortune tellers).', modePersonalNow: 'You’re using your personal journal.',
     switchReader: 'Switch to reader mode', switchPersonal: 'Switch to personal journal',
     tabSessions: 'Sessions', tabClients: 'Clients', tabMyPage: 'My page', tabAccount: 'Account',
-    nameNeeded: 'Add a reader name to save your page.', backPersonal: 'Not now, back to my readings',
     setupTitle: 'Set up your reader page', setupIntro: 'This is what your clients see when they join a session.',
     myPage: 'My reader page', avatar: 'Avatar', readerName: 'Reader name', readerNamePh: 'e.g. Madame Nan',
     bio: 'About you', bioPh: 'A short intro: your style, experience, what clients can expect.',
@@ -46,13 +50,17 @@
     you: 'You', back: 'Back', backSessions: 'Sessions', ofCards: '{a}/{b} cards', endSure: 'Tap again to end the session'
   });
   Object.assign(window.SORS_I18N.th, {
-    howUse: 'คุณจะใช้ Sors แบบไหน?',
-    useSelf: 'ใช้เอง', useSelfSub: 'ดูดวง บันทึก และสิ่งที่จะทำเพื่อชีวิตของตัวเอง',
-    useReader: 'ดูดวงให้ลูกค้า', useReaderSub: 'เปิดเซสชันสด เก็บรายชื่อลูกค้า และใช้ไพ่ Sors',
+    howUse: 'คุณดูดวงให้ลูกค้าด้วยไหม?',
+    useSelf: 'ใช้เองอย่างเดียว', useSelfSub: 'ดูดวง บันทึก และสิ่งที่จะทำเพื่อชีวิตของตัวเอง',
+    useReader: 'ดูดวงให้ลูกค้าด้วย', useReaderSub: 'เพิ่มสมุดลูกค้า บันทึกเซสชัน และการ์ดคำทำนาย สมุดบันทึกของคุณยังอยู่เหมือนเดิม',
+    readerTools: 'ดูดวงให้ลูกค้า', readerToolsOn: 'เปิดเครื่องมือหมอดูแล้ว แท็บลูกค้าจะอยู่ในเมนูด้านล่าง และรายการที่ต้องถามผลจะอยู่ในหน้าแรก',
+    readerToolsOff: 'คุณดูดวงให้ลูกค้าไหมคะ? เปิดเครื่องมือหมอดูเพื่อใช้สมุดลูกค้าและส่งการ์ดคำทำนาย',
+    turnOnReader: 'เปิดเครื่องมือหมอดู', turnOffReader: 'ปิดเครื่องมือหมอดู', editReaderPage: 'แก้ไขหน้าหมอดูของฉัน',
+    notNow: 'ไว้ก่อน', leaveSure: 'แตะอีกครั้งเพื่อออกจากเซสชัน', clientsToday: 'ลูกค้าของคุณ', draftsLbl: 'ยังไม่ได้ส่ง',
+    allSessions: 'เซสชันทั้งหมด', homeLbl: 'หน้าแรก',
     mode: 'โหมด', modeReaderNow: 'คุณอยู่ในโหมดหมอดู', modePersonalNow: 'คุณกำลังใช้สมุดบันทึกส่วนตัว',
     switchReader: 'เปลี่ยนเป็นโหมดหมอดู', switchPersonal: 'เปลี่ยนเป็นสมุดบันทึกส่วนตัว',
     tabSessions: 'เซสชัน', tabClients: 'ลูกค้า', tabMyPage: 'หน้าของฉัน', tabAccount: 'บัญชี',
-    nameNeeded: 'ใส่ชื่อหมอดูก่อนบันทึกนะคะ', backPersonal: 'ไว้ก่อน กลับไปดูดวงของฉัน',
     setupTitle: 'ตั้งค่าหน้าหมอดูของคุณ', setupIntro: 'นี่คือสิ่งที่ลูกค้าจะเห็นเมื่อเข้าร่วมเซสชัน',
     myPage: 'หน้าหมอดูของฉัน', avatar: 'รูปประจำตัว', readerName: 'ชื่อหมอดู', readerNamePh: 'เช่น แม่หมอนัน',
     bio: 'เกี่ยวกับคุณ', bioPh: 'แนะนำตัวสั้น ๆ: สไตล์ ประสบการณ์ และสิ่งที่ลูกค้าจะได้รับ',
@@ -97,10 +105,9 @@
     me: svg('<path d="M12 3l2.2 4.6 5 .7-3.6 3.5.9 5L12 14.4 7.5 16.8l.9-5L4.8 8.3l5-.7z"/>'),
     account: svg('<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>')
   };
+  // Reader screens use the app's one tab bar (Home, Clients, Journal, Profile). Sessions live under Home, My page under Profile.
   function tabs(active) {
-    const items = [['sessions', '#/pro', 'tabSessions'], ['clients', '#/pro/clients', 'tabClients'], ['me', '#/pro/me', 'tabMyPage'], ['account', '#/profile', 'tabAccount']];
-    $tabbar.innerHTML = items.map(([k, href, label]) => `<a href="${href}" class="${active === k || (active === 'profile' && k === 'account') ? 'on' : ''}"><span class="ico" aria-hidden="true">${ICONS[k]}</span><span>${esc(t(label))}</span></a>`).join('');
-    $tabbar.hidden = false; document.body.classList.remove('no-tabs');
+    A.tabs({ sessions: 'home', clients: 'clients', me: 'profile', account: 'profile', profile: 'profile' }[active] || active);
   }
 
   // ---------- reader page (CMS) ----------
@@ -115,7 +122,7 @@
     const thumbs = ['major-00-the-fool', 'major-17-the-star', 'major-19-the-sun'].map(id => `<span style="background-image:url('${imgUrl(id)}')"></span>`).join('');
     const deck = p.deck_theme || 'classic';
     $app.innerHTML = `<div class="stack">
-      <div class="topbar"><span class="logo-sm">Sors</span><span class="badge">${esc(t('beta'))}</span></div>
+      <div class="topbar"><button class="backbtn" id="meBack" type="button">‹ ${esc(isSetup ? t('notNow') : t('profile'))}</button><span class="badge">${esc(t('beta'))}</span></div>
       <h1>${esc(isSetup ? t('setupTitle') : t('myPage'))}</h1>
       ${isSetup ? `<p class="muted">${esc(t('setupIntro'))}</p>` : ''}
       <div class="panel stack-sm">
@@ -151,9 +158,7 @@
             <form id="reqForm" class="stack-sm" hidden><textarea id="reqTxt" maxlength="1000" placeholder="${esc(t('customPh'))}"></textarea><button class="btn sm" type="submit">${esc(t('send'))}</button></form>`}</div>
         </div>
       </div>
-      <p class="field-err" id="nameErr" hidden>${esc(t('nameNeeded'))}</p>
       <button class="btn gold" id="save" type="button">${esc(t('saveProfile'))}</button>
-      ${isSetup ? `<button class="btn ghost" id="backPersonal" type="button">${esc(t('backPersonal'))}</button>` : ''}
     </div>`;
     $app.querySelectorAll('#avatars .emoji').forEach(b => b.addEventListener('click', () => { avatar = b.dataset.e; $app.querySelectorAll('#avatars .emoji').forEach(x => x.classList.toggle('on', x === b)); }));
     const toggle = (sel, set) => $app.querySelectorAll(sel + ' .tag').forEach(b => b.addEventListener('click', () => { const k = b.dataset.k; if (set.has(k)) set.delete(k); else set.add(k); b.classList.toggle('on', set.has(k)); }));
@@ -176,15 +181,14 @@
     }
     const useClassic = document.getElementById('useClassic');
     if (useClassic && !useClassic.disabled) useClassic.addEventListener('click', async () => { await A.saveProfile({ deck_theme: 'classic' }); screenMe(isSetup); });
-    const back = document.getElementById('backPersonal');
-    if (back) back.addEventListener('click', async () => { try { await A.saveProfile({ role: 'personal' }); go('#/home'); } catch (e) { toast(t('errorGeneric')); } });
+    document.getElementById('meBack').addEventListener('click', () => go(isSetup ? '#/home' : '#/profile'));
     document.getElementById('save').addEventListener('click', async () => {
       const name = document.getElementById('dname').value.trim();
-      if (!name) { const err = document.getElementById('nameErr'); err.hidden = false; const f = document.getElementById('dname'); f.focus(); f.scrollIntoView({ block: 'center', behavior: 'smooth' }); toast(t('nameNeeded')); return; }
+      if (!name) { document.getElementById('dname').focus(); return; }
       try {
         await A.saveProfile({ display_name: name, bio: document.getElementById('bio').value.trim() || null, avatar_emoji: avatar,
           specialties: [...spec], languages: [...langs].length ? [...langs] : ['en'], deck_theme: 'classic', role: 'reader' });
-        toast(t('saved')); if (isSetup) go('#/pro'); else screenMe(false);
+        toast(t('saved')); if (isSetup) go('#/home'); else screenMe(false);
       } catch (e) { console.error(e); toast(t('errorGeneric')); }
     });
   }
@@ -212,8 +216,8 @@
     let c = { name: '', email: '', phone: '', birth_date: '', notes: '' };
     if (id !== 'new') { const { data } = await sb.from('clients').select('*').eq('id', id).maybeSingle(); if (!data) { go('#/pro/clients'); return; } c = data; }
     $app.innerHTML = `<div class="stack">
-      <div class="topbar"><button class="backbtn" id="back" type="button">‹ ${esc(t('clients'))}</button></div>
-      <h1>${esc(id === 'new' ? t('addClient') : c.name)}</h1>
+      <div class="topbar"><button class="backbtn" id="back" type="button">‹ ${esc(id === 'new' ? t('clients') : c.name)}</button></div>
+      <h1>${esc(id === 'new' ? t('addClient') : t('contactDetails'))}</h1>
       <form id="f" class="panel stack-sm" novalidate>
         <label class="field"><span>${esc(t('clientName'))}</span><input id="n" type="text" maxlength="80" required value="${esc(c.name)}"></label>
         <label class="field"><span>${esc(t('email'))}</span><input id="e" type="email" inputmode="email" autocapitalize="off" value="${esc(c.email || '')}"></label>
@@ -222,17 +226,17 @@
         <label class="field"><span>${esc(t('notes'))}</span><textarea id="no" maxlength="1000" placeholder="${esc(t('notesPh'))}">${esc(c.notes || '')}</textarea></label>
         <button class="btn" type="submit">${esc(t('saveClient'))}</button>
       </form>
-      ${id !== 'new' ? `<a class="btn gold" href="#/pro/new?client=${c.id}">${esc(t('newSession'))}</a><button class="btn danger" id="del" type="button">${esc(t('deleteClient'))}</button>` : ''}
+      ${id !== 'new' ? `<button class="btn danger" id="del" type="button">${esc(t('deleteClient'))}</button>` : ''}
     </div>`;
-    document.getElementById('back').addEventListener('click', () => go('#/pro/clients'));
+    document.getElementById('back').addEventListener('click', () => go(id === 'new' ? '#/pro/clients' : '#/pro/client/' + id));
     document.getElementById('f').addEventListener('submit', async e => {
       e.preventDefault();
       const row = { name: document.getElementById('n').value.trim(), email: document.getElementById('e').value.trim() || null, phone: document.getElementById('p').value.trim() || null,
         birth_date: document.getElementById('b').value || null, notes: document.getElementById('no').value.trim() || null };
       if (!row.name) { document.getElementById('n').focus(); return; }
-      const q = id === 'new' ? sb.from('clients').insert(row) : sb.from('clients').update(row).eq('id', id);
-      const { error } = await q; if (error) { toast(t('errorGeneric')); return; }
-      toast(t('saved')); go('#/pro/clients');
+      const q = id === 'new' ? sb.from('clients').insert(row).select().single() : sb.from('clients').update(row).eq('id', id).select().single();
+      const { data: saved, error } = await q; if (error) { toast(t('errorGeneric')); return; }
+      toast(t('saved')); go('#/pro/client/' + saved.id);
     });
     const del = document.getElementById('del');
     if (del) del.addEventListener('click', async () => {
@@ -350,7 +354,7 @@
       voice: { in: false, muted: false, pc: null, stream: null, queue: [], state: 'off' },
       otherName: role === 'reader' ? (session.client_name || t('forClient')) : (session.reader_name || 'Reader'),
       deck: A.shuffledDeck() };
-    if (role === 'reader') tabs('sessions'); else noTabs();
+    noTabs(); // a live session is a focused flow: no tab bar to tap out of it by mistake
     const justCreated = role === 'reader' && sessionStorage.getItem('sors-just-created') === session.id;
     if (justCreated) sessionStorage.removeItem('sors-just-created');
     const sp = S.spreads.find(x => x.id === session.spread);
@@ -370,11 +374,16 @@
         <div class="msgs" id="msgs"></div>
         <form class="add-row" id="chatForm"><input id="chatIn" type="text" maxlength="2000" placeholder="${esc(t('chatPh'))}" autocomplete="off"><button class="btn" type="submit">${esc(t('sendMsg'))}</button></form>
       </div>
+      ${role === 'reader' ? `<a class="btn ghost" href="#/pro/session/${session.id}">${esc(t('writeCard'))}</a>` : ''}
       ${role === 'reader' && session.status === 'open' ? `<button class="btn ghost" id="clear" type="button">${esc(t('clearCards'))}</button><button class="btn danger" id="end" type="button">${esc(t('endSession'))}</button>` : ''}
       <p class="note">${esc(t('noCamera'))}</p>
     </div>`;
     if (justCreated) bindShare($app, session);
-    const back = document.getElementById('back'); if (back) back.addEventListener('click', () => go('#/pro'));
+    const back = document.getElementById('back');
+    if (back) back.addEventListener('click', () => {
+      if (session.status === 'open' && !back.classList.contains('armed')) { back.classList.add('armed'); back.textContent = t('leaveSure'); setTimeout(() => { back.classList.remove('armed'); back.textContent = '‹ ' + t('backSessions'); }, 4000); return; }
+      go('#/pro');
+    });
     // initial data
     const [{ data: cards }, { data: msgs }] = await Promise.all([
       sb.from('session_cards').select('*').eq('session_id', session.id).order('position'),
@@ -401,7 +410,7 @@
       if (!end.classList.contains('armed')) { end.classList.add('armed'); end.textContent = t('endSure'); return; }
       await sb.from('sessions').update({ status: 'ended', ended_at: new Date().toISOString() }).eq('id', room.id);
       room.ch.send({ type: 'broadcast', event: 'ended', payload: {} });
-      await leaveRoom(); go('#/pro');
+      const sid = room.id; await leaveRoom(); go('#/pro/session/' + sid);
     });
     // realtime
     const ch = sb.channel('room:' + session.id, { config: { broadcast: { self: false }, presence: { key: room.role } } });
@@ -604,7 +613,7 @@
 
   // ---------- router ----------
   async function route(h) {
-    if (!S.profile.display_name && (h === '#/pro' || h === '#/pro/')) { go('#/pro/setup'); return; }
+    if (!S.profile.display_name && !h.startsWith('#/pro/setup')) { go('#/pro/setup'); return; }
     const [path, query] = h.split('?'); const params = new URLSearchParams(query || '');
     if (!path.startsWith('#/pro/room/')) await leaveRoom();
     if (path === '#/pro/setup') return screenMe(true);
@@ -623,5 +632,5 @@
     return screenSessions();
   }
 
-  window.SORS_PRO = { route, tabs, clientEntry };
+  window.SORS_PRO = { route, tabs, clientEntry, leaveRoom, screenClientForm: screenClient };
 })();

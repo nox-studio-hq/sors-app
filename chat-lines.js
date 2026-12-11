@@ -2,35 +2,54 @@
 window.SORS_CHAT = {
   en: {
     tom: {
-      introQ: 'Welcome. Let’s sit with your question for a moment: “{q}”. We’ll turn your cards one at a time.',
-      intro: 'Welcome. Let’s look at what surrounds your {topic} right now, one card at a time.',
-      fits: ['Mm, I sensed that too.', 'Trust that feeling.', 'Yes. Let that settle.'],
-      notSure: 'That’s okay. Another way to see it: {kw}. Notice which part feels true, even a little.',
-      sumIntro: 'Let me put it all together for you.',
-      moodAsk: 'How does this sit with you?',
+      moodFirst: 'Before we turn anything, how are you feeling right now?',
+      moodStart: {
+        hopeful: 'Lovely. Let’s see what the cards add to that hope. Meow.',
+        unsure: 'That’s alright. The cards are good company when things feel unclear.',
+        worried: 'Thank you for telling me. We’ll go gently, one card at a time. The cards show possibilities, not a fixed fate.'
+      },
+      askNotice: '*leans in* Look closely first. What do you notice in this card?',
+      noticeAck: 'Mm, good eye.',
+      introQ: 'Ah, there you are. Sit, sit. The candle’s lit and the cards are warm. You asked: “{q}”. Let’s see what they whisper, one card at a time. Meow.',
+      intro: 'Ah, there you are. Sit, sit. The cards have been waiting to talk about your {topic}. Paws on the deck… let’s turn them one by one. Meow.',
+      fits: ['Mm-hm. My whiskers felt that too.', 'See? The cards never lie to a cat.', 'Purr… yes. Let that settle in.'],
+      notSure: 'That’s alright, the cards can be shy. Another way to see it: {kw}. Which part tugs at you, even a little?',
+      sumIntro: 'Now, let me gaze at the whole spread… *tail swish* Here’s what I see.',
+      moodAsk: 'So tell me, how does this sit with you?',
       mood: {
-        hopeful: 'That hope is worth holding on to. Let’s turn it into something you can do.',
-        unsure: 'Uncertainty is okay. Small steps usually make things clearer.',
+        hopeful: 'Good. Hold that hope gently, like a warm sunbeam. Let’s turn it into something you can do.',
+        unsure: 'Uncertainty is okay. Even cats test the floor before they jump. Small steps make things clearer.',
         worried: 'I hear you. The cards show possibilities, not a fixed fate. You still choose your path. If this is weighing on you, talking with someone you trust can help too.'
       },
-      stepsAsk: 'What’s one small step you’d like to try? Here are a few ideas from your cards.',
-      done: 'Saved. Come back and tell me how it went.'
+      stepsAsk: 'Before you go, pick one small step to try. Here are a few the cards suggested.',
+      done: 'Saved. Come back and tell me how it went. Meow.'
     },
     jasper: {
-      introQ: 'Hi! You asked: “{q}”. Let’s flip these one by one. I’m excited!',
-      intro: 'Hi! Let’s see what’s going on with your {topic}. One card at a time!',
-      fits: ['Yes! I knew it!', 'Ooh, that clicks!', 'Love when that happens!'],
-      notSure: 'No worries! In short: {kw}. Does any one of those ring a bell?',
-      sumIntro: 'Okay, here’s the big picture!',
+      moodFirst: 'Wait wait! First, how are you feeling right now?',
+      moodStart: {
+        hopeful: 'Yay! Let’s sniff out what’s helping you! Woof!',
+        unsure: 'Totally okay! Let’s look together, one card at a time.',
+        worried: 'I’m right here with you. We’ll go slowly, one card at a time. The cards show possibilities, not a fixed future.'
+      },
+      askNotice: 'Ooh, look look! What jumps out at you first?',
+      noticeAck: 'Ooh, nice spot!',
+      introQ: 'Hi hi HI! You came! You asked: “{q}”. I shuffled SO fast. Let’s flip them one by one! Woof!',
+      intro: 'Hi hi HI! Let’s sniff out what’s going on with your {topic}! I already shuffled. Ready? Woof!',
+      fits: ['YES! I knew it! Woof!', 'Ooh ooh, that clicks!', 'Tail’s wagging! That fits!'],
+      notSure: 'No worries! Quick version: {kw}. Does any of that ring a bell?',
+      sumIntro: 'Okay okay okay, here’s the big picture! Woof!',
       moodAsk: 'So… how are you feeling about all this?',
       mood: {
-        hopeful: 'Love that! Let’s turn that energy into a plan.',
+        hopeful: 'Love that! Let’s turn that energy into a plan!',
         unsure: 'Totally fair! One small step usually clears things up.',
-        worried: 'I’ve got you. Cards show possibilities, not a fixed future, and you’re still in charge. If it feels heavy, talking to someone you trust really helps.'
+        worried: 'I’m right here with you. Cards show possibilities, not a fixed future, and you’re still in charge. If it feels heavy, talking to someone you trust really helps.'
       },
       stepsAsk: 'Pick a step, or write your own! Here are ideas from your cards:',
-      done: 'Saved! Can’t wait to hear how it goes!'
+      done: 'Saved! I can’t wait to hear how it goes! Woof!'
     },
+    notice: { picture: 'The picture', colours: 'The colours', feeling: 'A feeling', tell: 'Just tell me' },
+    calmAsk: 'Take a look. What do you notice in this card?',
+    calmAck: 'Thank you for sharing that.',
     turnFirst: 'Turn the first card',
     nextCard: 'Next card',
     together: 'What does it all mean?',
@@ -68,35 +87,54 @@ window.SORS_CHAT = {
   },
   th: {
     tom: {
-      introQ: 'ยินดีต้อนรับค่ะ ลองอยู่กับคำถามของคุณสักครู่นะคะ “{q}” เราจะเปิดไพ่ทีละใบไปด้วยกัน',
-      intro: 'ยินดีต้อนรับค่ะ มาดูกันว่าเรื่อง{topic}ของคุณตอนนี้เป็นอย่างไร เปิดไพ่ทีละใบนะคะ',
-      fits: ['ค่ะ รู้สึกได้เหมือนกัน', 'เชื่อความรู้สึกนั้นนะคะ', 'ใช่ค่ะ ปล่อยให้มันค่อย ๆ ซึมเข้าไป'],
-      notSure: 'ไม่เป็นไรค่ะ ลองมองอีกแบบ: {kw} ลองสังเกตว่าส่วนไหนที่รู้สึกว่าจริง แม้เพียงนิดเดียวก็ได้',
-      sumIntro: 'ขอสรุปภาพรวมให้นะคะ',
-      moodAsk: 'ตอนนี้รู้สึกอย่างไรกับคำทำนายนี้คะ?',
+      moodFirst: 'ก่อนเปิดไพ่ ตอนนี้รู้สึกอย่างไรบ้างคะ?',
+      moodStart: {
+        hopeful: 'ดีจังค่ะ มาดูกันว่าไพ่จะเติมความหวังนี้อย่างไร เมี้ยว~',
+        unsure: 'ไม่เป็นไรเลยค่ะ เวลาที่อะไร ๆ ยังไม่ชัด ไพ่เป็นเพื่อนที่ดีนะคะ',
+        worried: 'ขอบคุณที่บอกนะคะ เราจะค่อย ๆ ดูไปทีละใบ ไพ่บอกความเป็นไปได้ ไม่ใช่โชคชะตาที่ตายตัวค่ะ'
+      },
+      askNotice: '*เอนตัวเข้าไปใกล้* ลองมองดูก่อนนะคะ เห็นอะไรในไพ่ใบนี้บ้างคะ?',
+      noticeAck: 'อืม ตาไวมากค่ะ',
+      introQ: 'อ้าว มาแล้วเหรอคะ นั่งก่อนสิคะ จุดเทียนไว้แล้ว ไพ่ก็อุ่นพอดี คุณถามว่า “{q}” มาฟังกันว่าไพ่จะกระซิบอะไร ทีละใบนะคะ เมี้ยว~',
+      intro: 'อ้าว มาแล้วเหรอคะ นั่งก่อนสิคะ ไพ่รออยากเล่าเรื่อง{topic}ของคุณอยู่เลย วางอุ้งเท้าบนสำรับแล้ว… เปิดทีละใบกันนะคะ เมี้ยว~',
+      fits: ['อืมม หนวดของเรารู้สึกได้เหมือนกันค่ะ', 'เห็นไหมคะ ไพ่ไม่เคยโกหกแมว', 'ครืดดด… ใช่ค่ะ ปล่อยให้มันค่อย ๆ ซึมเข้าไปนะคะ'],
+      notSure: 'ไม่เป็นไรค่ะ บางทีไพ่ก็ขี้อาย ลองมองอีกแบบ: {kw} ส่วนไหนที่สะกิดใจบ้างคะ แม้นิดเดียวก็ได้',
+      sumIntro: 'ขอมองไพ่ทั้งชุดสักครู่นะคะ… *สะบัดหาง* เห็นภาพแล้วค่ะ',
+      moodAsk: 'แล้วตอนนี้รู้สึกอย่างไรกับคำทำนายนี้คะ?',
       mood: {
-        hopeful: 'ความหวังนั้นมีค่ามากค่ะ มาเปลี่ยนมันเป็นสิ่งที่ลงมือทำได้กัน',
-        unsure: 'ไม่แน่ใจก็ไม่เป็นไรค่ะ ก้าวเล็ก ๆ มักทำให้อะไร ๆ ชัดขึ้น',
+        hopeful: 'ดีค่ะ เก็บความหวังนั้นไว้เบา ๆ เหมือนแดดอุ่น ๆ ตอนบ่าย แล้วมาเปลี่ยนเป็นสิ่งที่ลงมือทำได้กันนะคะ',
+        unsure: 'ไม่แน่ใจก็ไม่เป็นไรค่ะ แมวยังต้องลองแตะพื้นก่อนกระโดดเลย ก้าวเล็ก ๆ จะทำให้อะไร ๆ ชัดขึ้นค่ะ',
         worried: 'เข้าใจค่ะ ไพ่บอกความเป็นไปได้ ไม่ใช่โชคชะตาที่ตายตัว คุณยังเลือกทางเดินของตัวเองได้เสมอ ถ้าเรื่องนี้หนักใจ ลองคุยกับคนที่ไว้ใจดูนะคะ'
       },
-      stepsAsk: 'อยากลองทำก้าวเล็ก ๆ อะไรดีคะ? นี่คือไอเดียจากไพ่ของคุณ',
-      done: 'บันทึกแล้วค่ะ แล้วกลับมาเล่าให้ฟังนะคะว่าเป็นอย่างไร'
+      stepsAsk: 'ก่อนไป ลองเลือกก้าวเล็ก ๆ สักอย่างนะคะ นี่คือไอเดียจากไพ่ของคุณค่ะ',
+      done: 'บันทึกแล้วค่ะ แล้วกลับมาเล่าให้ฟังนะคะว่าเป็นอย่างไร เมี้ยว~'
     },
     jasper: {
-      introQ: 'สวัสดีค่ะ! คุณถามว่า “{q}” มาเปิดไพ่ทีละใบกันเลย ตื่นเต้นจัง!',
-      intro: 'สวัสดีค่ะ! มาดูกันว่าเรื่อง{topic}ของคุณเป็นยังไงบ้าง เปิดทีละใบเลย!',
-      fits: ['ใช่เลย! ว่าแล้วเชียว!', 'โอ้ ตรงเป๊ะ!', 'ชอบจังเวลาที่มันตรงแบบนี้!'],
+      moodFirst: 'เดี๋ยวก่อน ๆ! ก่อนเปิดไพ่ ตอนนี้รู้สึกยังไงบ้างคะ?',
+      moodStart: {
+        hopeful: 'เย้! มาดมหากันว่าอะไรกำลังช่วยคุณอยู่! โฮ่ง!',
+        unsure: 'ไม่เป็นไรเลยค่ะ! มาดูไปด้วยกันทีละใบนะคะ',
+        worried: 'อยู่ข้างคุณนะคะ เราจะค่อย ๆ ดูทีละใบ ไพ่บอกความเป็นไปได้ ไม่ใช่อนาคตที่ตายตัวค่ะ'
+      },
+      askNotice: 'โอ้ ดูสิ ดูสิ! อะไรสะดุดตาคุณก่อนคะ?',
+      noticeAck: 'โอ้ เก่งมาก!',
+      introQ: 'สวัสดีค่ะ! มาแล้ว มาแล้ว! คุณถามว่า “{q}” สับไพ่เสร็จไวมาก! เปิดทีละใบกันเลย! โฮ่ง!',
+      intro: 'สวัสดีค่ะ! มาดมหากันว่าเรื่อง{topic}ของคุณเป็นยังไงบ้าง! สับไพ่รอไว้แล้ว พร้อมไหมคะ? โฮ่ง!',
+      fits: ['ใช่เลย! ว่าแล้วเชียว! โฮ่ง!', 'โอ้ โอ้ ตรงเป๊ะ!', 'หางกระดิกเลยค่ะ! ตรงมาก!'],
       notSure: 'ไม่เป็นไรเลยค่ะ! สรุปสั้น ๆ คือ {kw} มีคำไหนที่สะกิดใจไหมคะ?',
-      sumIntro: 'โอเค! มาดูภาพรวมกันเลย!',
+      sumIntro: 'โอเค โอเค! มาดูภาพรวมกันเลย! โฮ่ง!',
       moodAsk: 'แล้ว… ตอนนี้รู้สึกยังไงบ้างคะ?',
       mood: {
-        hopeful: 'ชอบมาก! มาเปลี่ยนพลังนี้เป็นแผนกันเลย',
+        hopeful: 'ชอบมาก! มาเปลี่ยนพลังนี้เป็นแผนกันเลยค่ะ!',
         unsure: 'เข้าใจเลยค่ะ! ก้าวเล็ก ๆ หนึ่งก้าวมักช่วยให้เห็นทางชัดขึ้น',
         worried: 'อยู่ข้างคุณนะคะ ไพ่บอกความเป็นไปได้ ไม่ใช่อนาคตที่ตายตัว คุณยังเป็นคนกำหนดเอง ถ้ารู้สึกหนักใจ ลองคุยกับคนที่ไว้ใจดูนะคะ ช่วยได้จริง ๆ'
       },
-      stepsAsk: 'เลือกสิ่งที่จะลองทำ หรือเขียนเองก็ได้! นี่คือไอเดียจากไพ่ของคุณ',
-      done: 'บันทึกแล้ว! อยากรู้จังว่าจะเป็นยังไง!'
+      stepsAsk: 'เลือกสิ่งที่จะลองทำ หรือเขียนเองก็ได้! นี่คือไอเดียจากไพ่ของคุณค่ะ',
+      done: 'บันทึกแล้ว! อยากรู้จังว่าจะเป็นยังไง! โฮ่ง!'
     },
+    notice: { picture: 'ภาพในไพ่', colours: 'สีของไพ่', feeling: 'ความรู้สึก', tell: 'เล่าเลยค่ะ' },
+    calmAsk: 'ลองดูไพ่ใบนี้นะคะ สังเกตเห็นอะไรบ้างคะ?',
+    calmAck: 'ขอบคุณที่เล่าให้ฟังนะคะ',
     turnFirst: 'เปิดไพ่ใบแรก',
     nextCard: 'ใบถัดไป',
     together: 'สรุปแล้วหมายถึงอะไร?',

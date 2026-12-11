@@ -73,7 +73,14 @@
     if (error) throw error;
     S.profile = data || { id: S.session.user.id };
     if (S.profile.language) setLang(S.profile.language);
+    loadDraft();
   }
+  // A reading in progress is kept as a draft (memory + this browser), so closing it never loses it silently.
+  const draftKey = () => 'sors-draft-' + (S.session && S.session.user.id);
+  function saveDraft() { try { if (S.read && S.read.topic) localStorage.setItem(draftKey(), JSON.stringify(S.read)); } catch (e) { /* storage off */ } }
+  function clearDraft() { S.read = null; try { localStorage.removeItem(draftKey()); } catch (e) { /* storage off */ } }
+  function loadDraft() { if (S.read) return; try { const d = JSON.parse(localStorage.getItem(draftKey()) || 'null'); if (d && d.topic) S.read = d; } catch (e) { /* ignore */ } }
+  const hasDraft = () => !!(S.read && S.read.topic);
   async function saveProfile(patch) {
     const { data, error } = await sb.from('profiles').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', S.session.user.id).select().single();
     if (error) throw error;
@@ -81,7 +88,7 @@
   }
   async function loadReadings() {
     const { data, error } = await sb.from('readings')
-      .select('id,topic,question,spread,outcome,outcome_note,created_at,reading_cards(position,position_label,card_id,is_reversed),action_items(id,text,is_done,source,card_id,created_at)')
+      .select('id,topic,question,spread,outcome,outcome_note,created_at,session_id,reader_name,reading_cards(position,position_label,card_id,is_reversed),action_items(id,text,is_done,source,card_id,created_at)')
       .order('created_at', { ascending: false });
     if (error) throw error;
     data.forEach(r => { r.reading_cards.sort((a, b) => a.position - b.position); r.action_items.sort((a, b) => a.created_at.localeCompare(b.created_at)); });
@@ -96,11 +103,14 @@
       home: svg('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'),
       read: svg('<path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"/><path d="M18.5 16.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>'),
       journal: svg('<path d="M6 3.5h11a1.5 1.5 0 0 1 1.5 1.5v14.5H7.5A1.5 1.5 0 0 1 6 18z"/><path d="M6 18a1.5 1.5 0 0 0 1.5 1.5"/><path d="M9.5 8h5.5M9.5 11.5h5.5"/>'),
-      profile: svg('<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>')
+      profile: svg('<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>'),
+      clients: svg('<circle cx="9" cy="9" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="8" r="2.5"/><path d="M16 13.2a4.5 4.5 0 0 1 4.5 4.3"/>')
     };
-    const items = [['home', 'tabHome'], ['read', 'tabRead'], ['journal', 'tabJournal'], ['profile', 'tabProfile']];
-    $tabbar.innerHTML = items.map(([k, label]) =>
-      `<a href="#/${k}" class="${active === k ? 'on' : ''}"><span class="ico" aria-hidden="true">${icons[k]}</span><span>${esc(t(label))}</span></a>`).join('');
+    // One tab bar for everyone. Readers get Clients added; nothing is swapped out (navigation option a, Dec 11).
+    const isReader = !!(S.profile && S.profile.role === 'reader' && window.SORS_PRO);
+    const items = [['home', 'tabHome', '#/home']].concat(isReader ? [['clients', 'tabClients', '#/pro/clients']] : [], [['journal', 'tabJournal', '#/journal'], ['profile', 'tabProfile', '#/profile']]);
+    $tabbar.innerHTML = items.map(([k, label, href]) =>
+      `<a href="${href}" class="${active === k ? 'on' : ''}"><span class="ico" aria-hidden="true">${icons[k]}</span><span>${esc(t(label))}</span></a>`).join('');
     $tabbar.hidden = false; document.body.classList.remove('no-tabs');
   }
   function noTabs() { $tabbar.hidden = true; document.body.classList.add('no-tabs'); }
@@ -205,12 +215,11 @@
           <button type="button" class="choice ${role === 'personal' ? 'selected' : ''}" data-r="personal"><span class="title">${esc(t('useSelf'))}</span><span class="sub">${esc(t('useSelfSub'))}</span></button>
           <button type="button" class="choice ${role === 'reader' ? 'selected' : ''}" data-r="reader"><span class="title">${esc(t('useReader'))}</span><span class="sub">${esc(t('useReaderSub'))}</span></button>
         </div>` : ''}
-        ${role === 'reader' ? `<h3>${esc(t('language'))}</h3>${langSeg('lang')}<button class="btn" id="cont" type="button">${esc(t('continue'))}</button></div>` : ''}
-        ${role === 'reader' ? '' : `
         <label class="field"><span>${esc(t('birthday'))}</span>
           <input id="bday" type="date" max="${new Date().toISOString().slice(0, 10)}" value="${esc((S.profile && S.profile.birth_date) || '')}"></label>
         <p class="muted small" style="margin-top:6px">${esc(t('birthdayHelp'))}</p>
         <h3>${esc(t('chooseReader'))}</h3>
+        <p class="muted small" style="margin-top:-6px">${esc(t('changeLater'))}</p>
         <div class="choices two" id="personas">
           ${['tom', 'jasper'].map(p => `<button type="button" class="choice persona ${chosen === p ? 'selected' : ''}" data-p="${p}">
             <span class="avatar" aria-hidden="true">${personaEmoji(p)}</span><span class="title">${personaName(p)}</span><span class="sub">${esc(t(p + 'Desc'))}</span></button>`).join('')}
@@ -219,28 +228,20 @@
         ${langSeg('lang')}
         <button class="btn" id="cont" type="button">${esc(t('continue'))}</button>
         <button class="link" id="skip" type="button" style="display:block;margin:0 auto">${esc(t('skip'))}</button>
-      </div>`}`;
-    document.querySelectorAll('#roles .choice').forEach(b => b.addEventListener('click', () => { onbRole = b.dataset.r; screenOnboarding(); }));
-    if (role === 'reader') {
-      bindLangSeg('lang', () => screenOnboarding());
-      document.getElementById('cont').addEventListener('click', async () => {
-        try { await saveProfile({ role: 'reader', language: S.lang }); localStorage.setItem('sors-onboarded-' + S.session.user.id, '1'); go('#/pro/setup'); }
-        catch (e) { console.error(e); toast(t('errorGeneric')); }
-      });
-      return;
-    }
+      </div>`;
     const keep = () => ({ bday: document.getElementById('bday').value });
+    document.querySelectorAll('#roles .choice').forEach(b => b.addEventListener('click', () => { const k = keep(); S.profile.reader_persona = chosen; S.profile.birth_date = k.bday || null; onbRole = b.dataset.r; screenOnboarding(); }));
     document.querySelectorAll('#personas .choice').forEach(b => b.addEventListener('click', () => {
       chosen = b.dataset.p; document.querySelectorAll('#personas .choice').forEach(x => x.classList.toggle('selected', x === b));
     }));
     bindLangSeg('lang', () => { const k = keep(); S.profile.reader_persona = chosen; S.profile.birth_date = k.bday || null; screenOnboarding(); });
     const finish = async withData => {
       try {
-        const patch = { reader_persona: chosen, language: S.lang, role: 'personal' };
+        const patch = { reader_persona: chosen, language: S.lang, role: role === 'reader' ? 'reader' : 'personal' };
         if (withData) { const b = document.getElementById('bday').value; if (b) patch.birth_date = b; }
         await saveProfile(patch);
         localStorage.setItem('sors-onboarded-' + S.session.user.id, '1');
-        go('#/home');
+        go(role === 'reader' ? '#/pro/setup' : '#/home');
       } catch (e) { console.error(e); toast(t('errorGeneric')); }
     };
     document.getElementById('cont').addEventListener('click', () => finish(true));
@@ -251,7 +252,8 @@
     tabs('home'); loading();
     const readings = S.readingsCache || await loadReadings();
     const sign = signFor(S.profile.birth_date);
-    const open = []; readings.forEach(r => r.action_items.forEach(a => { if (!a.is_done) open.push(a); }));
+    const open = []; readings.forEach(r => r.action_items.forEach(a => { if (!a.is_done) open.push({ a, r }); }));
+    const draft = hasDraft() ? S.read : null;
     const last = readings[0];
     $app.innerHTML = `
       <div class="stack">
@@ -260,15 +262,20 @@
           <div class="stars" aria-hidden="true">✦ ✧</div>
           <h2>${esc(t('hello'))}</h2>
           ${sign ? `<div class="sign"><span aria-hidden="true">${sign[4]}</span><span>${esc(t('yourSign'))}: ${esc(S.lang === 'th' ? sign[3] : sign[2])}</span></div>` : ''}
-          <button class="btn gold" id="start" type="button">${esc(t('startReading'))}</button>
+          ${draft ? `<button class="btn gold" id="resume" type="button">${esc(t('continueReading'))}</button>
+          <p class="draft-note">${esc(t('draftOf', { topic: t(draft.topic) }))} · <button class="linkbtn" id="start" type="button">${esc(t('startNew'))}</button></p>`
+          : `<button class="btn gold" id="start" type="button">${esc(t('startReading'))}</button>`}
         </div>
+        <div id="readerHome"></div>
         <div class="panel">
           <h3>${esc(t('openActions'))}</h3>
-          <div id="acts" style="margin-top:8px">${open.length ? open.slice(0, 6).map(checkItem).join('') : `<p class="muted small" style="padding:8px 0">${esc(t('noActions'))}</p>`}</div>
+          <div id="acts" style="margin-top:8px">${open.length ? open.slice(0, 6).map(({ a, r }) => `${checkItem(a)}<a class="step-from" href="#/journal/${r.id}">${esc(t('stepFrom', { what: r.question || t(r.topic) }))} ›</a>`).join('') : `<p class="muted small" style="padding:8px 0">${esc(t('noActions'))}</p>`}</div>
         </div>
         ${last ? `<div class="stack-sm"><div class="row between"><h3>${esc(t('lastReading'))}</h3><a class="link" href="#/journal">${esc(t('seeAll'))}</a></div>${journalItem(last)}</div>` : ''}
       </div>`;
-    document.getElementById('start').addEventListener('click', () => { S.read = null; go('#/read'); });
+    document.getElementById('start').addEventListener('click', () => { clearDraft(); go('#/read'); });
+    const resume = document.getElementById('resume'); if (resume) resume.addEventListener('click', () => go('#/read'));
+    if (S.profile.role === 'reader' && window.SORS_PRO && window.SORS_PRO.readerHome) window.SORS_PRO.readerHome(document.getElementById('readerHome'));
     bindChecks($app);
     bindJournalItems();
   }
@@ -280,22 +287,46 @@
     for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
     return ids.map(id => ({ id, rev: Math.random() < cfg.reversedChance }));
   }
+  const CLOSE_BTN = `<button class="closebtn" id="closeRead" type="button" aria-label="${'Close'}">✕</button>`;
   function stepHeader(stepNo) {
-    return `<div class="topbar">
-      ${stepNo > 1 ? `<button class="backbtn" id="back" type="button">‹ ${esc(t('back'))}</button>` : '<span class="logo-sm">Sors</span>'}
-      <div class="progress" aria-hidden="true">${[1, 2, 3, 4].map(i => `<i class="${i <= stepNo ? 'on' : ''}"></i>`).join('')}</div></div>`;
+    return `<div class="topbar read-top">
+      ${stepNo > 1 ? `<button class="backbtn" id="back" type="button">‹ ${esc(t('back'))}</button>` : '<span class="spacer"></span>'}
+      <div class="progress" aria-hidden="true">${[1, 2, 3, 4].map(i => `<i class="${i <= stepNo ? 'on' : ''}"></i>`).join('')}</div>
+      ${CLOSE_BTN}</div>`;
+  }
+  // A reading is a focused flow: no tab bar, a visible way out, and nothing lost by leaving.
+  function bindClose() {
+    const b = document.getElementById('closeRead'); if (!b || b.dataset.bound) return; b.dataset.bound = '1';
+    b.setAttribute('aria-label', t('closeReading'));
+    b.addEventListener('click', () => {
+      const R = S.read;
+      if (!R || !R.topic) { clearDraft(); go('#/home'); return; }
+      const sheet = document.createElement('div'); sheet.className = 'sheet-wrap'; sheet.id = 'leaveSheet';
+      sheet.innerHTML = `<div class="sheet stack-sm" role="dialog" aria-modal="true" aria-labelledby="leaveT">
+        <h3 id="leaveT">${esc(t('leaveReading'))}</h3><p class="muted small">${esc(t('leaveReadingSub'))}</p>
+        <button class="btn gold" id="lKeep" type="button">${esc(t('keepDraft'))}</button>
+        <button class="btn danger" id="lDiscard" type="button">${esc(t('discardReading'))}</button>
+        <button class="btn ghost" id="lStay" type="button">${esc(t('keepReading'))}</button></div>`;
+      document.body.appendChild(sheet);
+      const done = () => sheet.remove();
+      sheet.addEventListener('click', e => { if (e.target === sheet) done(); });
+      document.getElementById('lStay').addEventListener('click', done);
+      document.getElementById('lKeep').addEventListener('click', () => { saveDraft(); done(); go('#/home'); });
+      document.getElementById('lDiscard').addEventListener('click', () => { clearDraft(); done(); go('#/home'); });
+      document.getElementById('lKeep').focus();
+    });
   }
   function screenRead() {
     if (!S.read) S.read = newRead();
     const R = S.read;
     if (R.step === 'topic') {
-      tabs('read');
+      noTabs();
       const topics = [['love', '♡'], ['work', '✦'], ['education', '✎'], ['general', '☾']];
       $app.innerHTML = `<div class="stack">${stepHeader(1)}<h1>${esc(t('stepTopic'))}</h1>
         <div class="choices">${topics.map(([k, ic]) => `<button type="button" class="choice" data-k="${k}"><span class="row"><span class="icon" aria-hidden="true">${ic}</span><span class="title">${esc(t(k))}</span></span><span class="sub">${esc(t(k + 'Sub'))}</span></button>`).join('')}</div></div>`;
       $app.querySelectorAll('.choice').forEach(b => b.addEventListener('click', () => { R.topic = b.dataset.k; R.step = 'question'; screenRead(); }));
     } else if (R.step === 'question') {
-      tabs('read');
+      noTabs();
       $app.innerHTML = `<div class="stack">${stepHeader(2)}<h1>${esc(t('stepQuestion'))}</h1>
         <span class="chip">${esc(t(R.topic))}</span>
         <textarea id="q" maxlength="300" placeholder="${esc(t('questionPh'))}">${esc(R.question)}</textarea>
@@ -304,10 +335,10 @@
       document.getElementById('back').addEventListener('click', () => { R.question = document.getElementById('q').value; R.step = 'topic'; screenRead(); });
       document.getElementById('next').addEventListener('click', () => { R.question = document.getElementById('q').value.trim(); R.step = 'spread'; screenRead(); });
     } else if (R.step === 'spread') {
-      tabs('read');
+      noTabs();
       const subs = { 'one-card': 'spreadSub_one', 'three-card': 'spreadSub_three', 'celtic-cross': 'spreadSub_celtic' };
       $app.innerHTML = `<div class="stack">${stepHeader(3)}<h1>${esc(t('stepSpread'))}</h1>
-        <div class="choices">${S.spreads.map(s => `<button type="button" class="choice" data-k="${s.id}"><span class="row between" style="width:100%"><span class="title">${esc(L(s, 'name'))}</span><span class="chip">${esc(t('cards' + s.card_count))}</span></span><span class="sub">${esc(t(subs[s.id]))}</span></button>`).join('')}</div></div>`;
+        <div class="choices">${S.spreads.map(s => `<button type="button" class="choice" data-k="${s.id}"><span class="row between" style="width:100%"><span class="title">${esc(L(s, 'name'))}${s.id === 'three-card' ? ` <span class="chip good">${esc(t('goodStart'))}</span>` : ''}</span><span class="chip">${esc(t('cards' + s.card_count))}</span></span><span class="sub">${esc(t(subs[s.id]))}</span></button>`).join('')}</div></div>`;
       document.getElementById('back').addEventListener('click', () => { R.step = 'question'; screenRead(); });
       $app.querySelectorAll('.choice').forEach(b => b.addEventListener('click', () => { R.spread = b.dataset.k; R.deck = shuffledDeck(); R.picks = []; R.step = 'draw'; screenRead(); }));
     } else if (R.step === 'draw') {
@@ -315,12 +346,13 @@
     } else if (R.step === 'reveal') {
       screenReveal();
     }
+    bindClose(); saveDraft();
   }
   function screenDraw() {
-    const R = S.read; tabs('read');
+    const R = S.read; noTabs();
     const sp = S.spreads.find(s => s.id === R.spread); const need = sp.card_count;
     $app.innerHTML = `<div class="stack">${stepHeader(4)}<h1>${esc(t('stepDraw'))}</h1>
-      <p class="muted">${esc(t('drawHelp', { n: need }))}</p>
+      <p class="muted">${esc(need === 1 ? t('drawHelpOne') : t('drawHelp', { n: need }))}</p>
       <div class="fan-wrap" id="fan" aria-label="Deck"></div>
       <p class="fan-status" id="status"></p>
       <button class="btn gold" id="reveal" type="button" disabled>${esc(t('reveal'))}</button>
@@ -378,26 +410,36 @@
     : { love: 'love life', work: 'work', education: 'studies', general: 'life' })[topic];
   const kwShort = (c, rev) => L(c, rev ? 'keywords_rev' : 'keywords_up').split(',').slice(0, 2).map(x => x.trim()).join(S.lang === 'th' ? ' และ ' : ' and ');
 
+  // When someone says they're worried, the reader drops jokes, stage directions and animal sounds.
+  const calm = text => text.replace(/\*[^*]+\*\s*/g, '').replace(/\s*(Meow\.|Woof!|เมี้ยว~|โฮ่ง!)\s*$/u, '').trim();
+  function say(text) { const ch = S.read.chat; ch.log.push({ who: 'reader', text: ch.mood === 'worried' ? calm(text) : text }); }
   function chatStart() {
     const R = S.read; const p = persona(); const c = C();
-    R.chat = { log: [], step: 'intro', idx: -1, mood: null, sugg: [] };
+    R.chat = { log: [], step: 'moodStart', idx: -1, mood: null, sugg: [], hist: [] };
     let intro = R.question ? fill(c[p].introQ, { q: R.question }) : fill(c[p].intro, { topic: topicWord(R.topic) });
     if (R.question && /[?!.？！。]$/.test(R.question.trim())) intro = intro.replace('”.', '”');
     R.chat.log.push({ who: 'reader', text: intro });
+    R.chat.log.push({ who: 'reader', text: c[p].moodFirst });
   }
   function chatRevealNext() {
     const R = S.read; const ch = R.chat; const drawn = drawnCards(); const c = C();
     ch.idx += 1; ch.step = 'card';
     const d = drawn[ch.idx]; const card = S.cardById[d.card_id];
     ch.log.push({ who: 'card', d });
+    say(ch.mood === 'worried' ? c.calmAsk : c[persona()].askNotice);
+    ch.step = 'notice';
+  }
+  function chatMeaning() {
+    const ch = S.read.chat; const c = C(); const d = drawnCards()[ch.idx]; const card = S.cardById[d.card_id];
     const name = L(card, 'name') + (d.is_reversed ? c.revSuffix : '');
     const pos = d.position_label || '';
     const line = fill(c.cardLine, { pos, card: name, meaning: L(card, d.is_reversed ? 'meaning_rev' : 'meaning_up') });
-    ch.log.push({ who: 'reader', text: pos ? line : line.replace(/^:\s*/, '') });
+    say(pos ? line : line.replace(/^:\s*/, ''));
+    ch.step = 'card';
   }
   function chatSummary() {
     const R = S.read; const ch = R.chat; const drawn = drawnCards(); const c = C(); const p = persona();
-    ch.step = 'mood';
+    ch.step = 'steps';
     const cards = drawn.map(d => ({ d, card: S.cardById[d.card_id] }));
     const lines = [c[p].sumIntro];
     if (cards.length > 1) {
@@ -415,8 +457,9 @@
       const only = cards[0];
       lines.push(fill(c.tieOne, { topic: t(R.topic).toLowerCase(), name: L(only.card, 'name'), kw: kwShort(only.card, only.d.is_reversed) }));
     }
-    lines.forEach(text => ch.log.push({ who: 'reader', text }));
-    ch.log.push({ who: 'reader', text: c[p].moodAsk });
+    lines.forEach(say);
+    if (ch.mood === 'worried') say(c[p].mood.worried);
+    say(c[p].stepsAsk);
     // step suggestions from the cards + topic
     const keys = [];
     cards.forEach(x => keys.push(x.card.arcana === 'major' ? 'major' : x.card.suit));
@@ -426,7 +469,7 @@
   }
 
   function screenReveal() {
-    const R = S.read; tabs('read');
+    const R = S.read; noTabs();
     if (!R.chat) chatStart();
     const ch = R.chat; const p = persona(); const c = C(); const drawn = drawnCards();
     const bubble = (m, i) => {
@@ -441,21 +484,22 @@
     };
     let chips = '';
     const isLast = ch.idx >= drawn.length - 1;
-    if (ch.step === 'intro') chips = `<button class="qr" data-q="next">${esc(c.turnFirst)}</button>`;
+    if (ch.step === 'moodStart') chips = Object.keys(c.moods).map(k => `<button class="qr" data-q="mood:${k}">${esc(c.moods[k])}</button>`).join('');
+    else if (ch.step === 'intro') chips = `<button class="qr primary" data-q="next">${esc(c.turnFirst)}</button>`;
+    else if (ch.step === 'notice') chips = Object.keys(c.notice).map(k => `<button class="qr${k === 'tell' ? ' primary' : ''}" data-q="see:${k}">${esc(c.notice[k])}</button>`).join('');
     else if (ch.step === 'card') chips = `<button class="qr" data-q="fits">${esc(c.replyFits)}</button><button class="qr" data-q="unsure">${esc(c.replyNotSure)}</button><button class="qr primary" data-q="${isLast ? 'sum' : 'next'}">${esc(isLast ? c.together : c.nextCard)}</button>`;
     else if (ch.step === 'answered') chips = `<button class="qr primary" data-q="${isLast ? 'sum' : 'next'}">${esc(isLast ? c.together : c.nextCard)}</button>`;
-    else if (ch.step === 'mood') chips = Object.keys(c.moods).map(k => `<button class="qr" data-q="mood:${k}">${esc(c.moods[k])}</button>`).join('');
     const stepsPanel = ch.step === 'steps' ? `
       <div class="panel stack-sm">
         <h3>${esc(t('actionsTitle'))}</h3>
         <div class="sugg">${ch.sugg.filter(x => !R.actions.includes(x)).map((x, i) => `<button type="button" class="qr" data-sugg="${esc(x)}">＋ ${esc(x)}</button>`).join('')}</div>
-        <div id="acts">${R.actions.map((a, i) => `<div class="check"><span class="box" aria-hidden="true"></span><span class="txt">${esc(a)}</span><button class="rm" data-rm="${i}" type="button" aria-label="Remove">✕</button></div>`).join('')}</div>
+        <div id="acts">${R.actions.map((a, i) => `<div class="chosen"><span class="dot" aria-hidden="true">•</span><span class="txt">${esc(a)}</span><button class="rm" data-rm="${i}" type="button" aria-label="${esc(t('delete'))}">✕</button></div>`).join('')}</div>
         <form class="add-row" id="addf"><input id="act" type="text" maxlength="140" placeholder="${esc(t('actionPh'))}"><button class="btn" type="submit">${esc(t('add'))}</button></form>
       </div>
       <p class="note">${esc(t('placeholderNote'))}</p>
       <button class="btn gold" id="save" type="button">${esc(c.stepsDone)}</button>` : '';
     $app.innerHTML = `<div class="stack">
-      <div class="topbar"><span class="row"><span class="avatar-sm" aria-hidden="true">${personaEmoji(p)}</span><span class="logo-sm">${esc(personaName(p))}</span></span><span class="chip">${esc(t(R.topic))}</span></div>
+      <div class="topbar read-top">${ch.hist && ch.hist.length ? `<button class="backbtn" id="undo" type="button">‹ ${esc(t('back'))}</button>` : '<span class="spacer"></span>'}<span class="row"><span class="avatar-sm" aria-hidden="true">${personaEmoji(p)}</span><span class="logo-sm">${esc(personaName(p))}</span></span>${CLOSE_BTN}</div>
       <div class="thread">${ch.log.map(bubble).join('')}</div>
       ${chips ? `<div class="quick">${chips}</div>` : ''}
       ${stepsPanel}
@@ -463,20 +507,29 @@
     ch.log.forEach(m => { m._seen = true; });
     const scroll = () => { const el = document.getElementById(ch.step === 'steps' ? 'end' : 'end'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'end' }); };
     setTimeout(scroll, 60);
+    bindClose(); saveDraft();
+    const undo = document.getElementById('undo');
+    if (undo) undo.addEventListener('click', () => { const prev = ch.hist.pop(); Object.assign(ch, JSON.parse(prev.chat)); R.actions = prev.actions; screenReveal(); });
     $app.querySelectorAll('[data-q]').forEach(b => b.addEventListener('click', () => {
       const q = b.dataset.q;
+      const { hist, ...rest } = ch; ch.hist.push({ chat: JSON.stringify(rest), actions: R.actions.slice() });
       if (q === 'next') { if (ch.step !== 'intro') ch.log.push({ who: 'me', text: c.nextCard }); chatRevealNext(); }
-      else if (q === 'fits') { ch.log.push({ who: 'me', text: c.replyFits }); ch.log.push({ who: 'reader', text: pick(c[p].fits) }); ch.step = 'answered'; }
+      else if (q.startsWith('see:')) {
+        const k = q.slice(4); ch.log.push({ who: 'me', text: c.notice[k] });
+        if (k !== 'tell') say(ch.mood === 'worried' ? c.calmAck : c[p].noticeAck);
+        chatMeaning();
+      }
+      else if (q === 'fits') { ch.log.push({ who: 'me', text: c.replyFits }); say(ch.mood === 'worried' ? c.calmAck : pick(c[p].fits)); ch.step = 'answered'; }
       else if (q === 'unsure') {
         const d = drawn[ch.idx]; const card = S.cardById[d.card_id];
         ch.log.push({ who: 'me', text: c.replyNotSure });
-        ch.log.push({ who: 'reader', text: fill(c[p].notSure, { kw: L(card, d.is_reversed ? 'keywords_rev' : 'keywords_up') }) }); ch.step = 'answered';
+        say(fill(c[p].notSure, { kw: L(card, d.is_reversed ? 'keywords_rev' : 'keywords_up') })); ch.step = 'answered';
       }
       else if (q === 'sum') { ch.log.push({ who: 'me', text: c.together }); chatSummary(); }
       else if (q.startsWith('mood:')) {
         const m = q.slice(5); ch.mood = m;
-        ch.log.push({ who: 'me', text: c.moods[m] }); ch.log.push({ who: 'reader', text: c[p].mood[m] }); ch.log.push({ who: 'reader', text: c[p].stepsAsk });
-        ch.step = 'steps';
+        ch.log.push({ who: 'me', text: c.moods[m] }); say(c[p].moodStart[m]);
+        ch.step = 'intro';
       }
       screenReveal();
     }));
@@ -503,8 +556,8 @@
         const { error: e3 } = await sb.from('action_items').insert(R.actions.map(text => ({ text, reading_id: reading.id, source: sugg.includes(text) ? 'card' : 'user' })));
         if (e3) throw e3;
       }
-      S.read = null; S.readingsCache = null;
-      toast(C()[persona()].done);
+      clearDraft(); S.readingsCache = null;
+      toast(R.chat && R.chat.mood === 'worried' ? calm(C()[persona()].done) : C()[persona()].done);
       go('#/journal/' + reading.id);
     } catch (e) { console.error(e); toast(t('errorGeneric')); btn.disabled = false; btn.textContent = C().stepsDone; }
   }
@@ -512,7 +565,7 @@
   // ----- journal -----
   function journalItem(r) {
     return `<button type="button" class="jitem" data-open="${r.id}">
-      <div class="meta"><span class="date">${esc(fmtDate(r.created_at))} · ${esc(t(r.topic))}</span><span class="chip ${r.outcome}">${esc(t(r.outcome))}</span></div>
+      <div class="meta"><span class="date">${esc(fmtDate(r.created_at))} · ${esc(t(r.topic))}${r.reader_name ? ' · ' + esc(t('withReader', { reader: r.reader_name })) : ''}</span><span class="chip ${r.outcome}">${esc(t(r.outcome))}</span></div>
       <div class="q">${esc(r.question || t('noQuestion'))}</div>
       <div class="thumbs">${r.reading_cards.map(c => `<span class="${c.is_reversed ? 'rev' : ''}" style="background-image:url('${imgUrl(c.card_id)}')"></span>`).join('')}</div>
       ${r.action_items.length ? (() => { const d = r.action_items.filter(a => a.is_done).length, n = r.action_items.length; return `<div class="minibar"><span class="mb-label">✓ ${esc(t('stepsOf', { a: d, b: n }))}</span><span class="mb-track"><span class="mb-fill" style="width:${Math.round(d / n * 100)}%"></span></span></div>`; })() : ''}</button>`;
@@ -537,11 +590,12 @@
         <div class="ring">${ring}<div class="ring-txt"><b>${steps.length ? pct + '%' : '–'}</b></div></div>
         <div class="ins-stats">
           <div class="stat"><b>${done}/${steps.length}</b><span>${esc(t('stepsDoneLbl'))}</span></div>
-          <div class="stat"><b>${count.came_true}${decided ? `<small>/${decided}</small>` : ''}</b><span>${esc(t('cameTrueLbl'))}</span></div>
+          <div class="stat"><b>${decided ? `${count.came_true}<small>/${decided}</small>` : '–'}</b><span>${esc(t('cameTrueOfAnswered'))}</span></div>
           <div class="stat"><b>${readings.length}</b><span>${esc(t('readingsLbl'))}</span></div>
         </div>
       </div>
       <h3 class="ins-sub">${esc(t('didItHappen'))}</h3>
+      ${decided ? '' : `<p class="muted small">${esc(t('noAnswersYet'))}</p>`}
       <div class="stackbar">${bar}</div>
       <div class="legend">${legend}</div>
     </div>`;
@@ -559,7 +613,7 @@
       <h1>${esc(t('journal'))}</h1>
       ${insights(readings)}
       <div>${readings.length ? readings.map(card).join('') : `<div class="panel center"><p class="muted">${esc(t('journalEmpty'))}</p></div>`}</div>
-      ${readings.length ? `<button class="btn danger" id="delall" type="button">${esc(t('deleteHistory'))}</button>` : ''}</div>`;
+      </div>`;
     bindJournalItems();
     let armTimer = null;
     const disarm = b => { b.classList.remove('armed'); b.innerHTML = TRASH; };
@@ -597,20 +651,27 @@
       <div class="topbar"><button class="backbtn" id="back" type="button">‹ ${esc(t('journal'))}</button><span class="chip">${esc(t(r.topic))}</span></div>
       <p class="muted small">${esc(fmtDate(r.created_at))} · ${esc(L(S.spreads.find(s => s.id === r.spread) || { name_en: '' }, 'name'))}</p>
       <h2>${esc(r.question || t('noQuestion'))}</h2>
+      ${r.session_id ? '<div id="readerMsg"></div>' : ''}
       <div class="panel">${r.reading_cards.map((c, i) => cardBlock({ ...c, position_label: positionLabel(r.spread, c.position) || c.position_label }, i, false)).join('')}</div>
-      <div class="panel stack-sm">
-        <h3>${esc(t('didItHappen'))}</h3>
-        <div class="outcomes" id="outs">${['pending', 'came_true', 'partly', 'did_not'].map(o => `<button type="button" data-o="${o}" class="${r.outcome === o ? 'on' : ''}">${esc(t(o))}</button>`).join('')}</div>
-        <textarea id="note" maxlength="500" placeholder="${esc(t('outcomeNotePh'))}">${esc(r.outcome_note || '')}</textarea>
-        <button class="btn ghost" id="savenote" type="button">${esc(t('saveNote'))}</button>
-      </div>
       <div class="panel stack-sm">
         <h3>${esc(t('steps'))}</h3>
         <div id="acts">${r.action_items.map(a => `<div class="check-row">${checkItem(a)}<button type="button" class="rm" data-rmact="${a.id}" aria-label="${esc(t('delete'))}">✕</button></div>`).join('')}</div>
         <form class="add-row" id="addf"><input id="act" type="text" maxlength="140" placeholder="${esc(t('actionPh'))}"><button class="btn" type="submit">${esc(t('add'))}</button></form>
       </div>
+      <div class="panel stack-sm">
+        <h3>${esc(t('didItHappen'))}</h3>
+        <p class="muted small">${esc(t('outcomeHelp'))}</p>
+        <div class="outcomes three" id="outs">${['came_true', 'partly', 'did_not'].map(o => `<button type="button" data-o="${o}" class="${r.outcome === o ? 'on' : ''}" aria-pressed="${r.outcome === o}">${esc(t(o))}</button>`).join('')}</div>
+        <textarea id="note" maxlength="500" placeholder="${esc(t('outcomeNotePh'))}">${esc(r.outcome_note || '')}</textarea>
+      </div>
+      <div id="aiSlot"></div>
       <button class="btn danger" id="del" type="button">${esc(t('deleteReading'))}</button></div>`;
     document.getElementById('back').addEventListener('click', () => go('#/journal'));
+    if (r.session_id) sb.from('sessions').select('message').eq('id', r.session_id).maybeSingle().then(({ data }) => {
+      const el = document.getElementById('readerMsg');
+      if (el && data && data.message) el.innerHTML = `<div class="panel stack-sm"><span class="lbl">${esc(t('fromReader', { reader: r.reader_name || '' }))}</span><p class="rmsg">${esc(data.message)}</p></div>`;
+    });
+    if (window.SORS_AI) window.SORS_AI.mount(document.getElementById('aiSlot'), r);
     bindChecks($app);
     $app.querySelectorAll('[data-rmact]').forEach(b => b.addEventListener('click', async () => {
       const { error } = await sb.from('action_items').delete().eq('id', b.dataset.rmact);
@@ -619,12 +680,12 @@
       b.closest('.check-row').remove(); toast(t('deleted'));
     }));
     $app.querySelectorAll('#outs button').forEach(b => b.addEventListener('click', async () => {
-      const o = b.dataset.o;
+      const o = r.outcome === b.dataset.o ? 'pending' : b.dataset.o; // tap the chosen answer again to clear it
       const { error } = await sb.from('readings').update({ outcome: o, outcome_at: o === 'pending' ? null : new Date().toISOString() }).eq('id', r.id);
       if (error) { toast(t('errorGeneric')); return; }
-      r.outcome = o; $app.querySelectorAll('#outs button').forEach(x => x.classList.toggle('on', x === b)); toast(t('savedShort'));
+      r.outcome = o; $app.querySelectorAll('#outs button').forEach(x => { const on = x.dataset.o === o; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); toast(t('savedShort'));
     }));
-    document.getElementById('savenote').addEventListener('click', async () => {
+    document.getElementById('note').addEventListener('change', async () => {
       const note = document.getElementById('note').value.trim();
       const { error } = await sb.from('readings').update({ outcome_note: note || null }).eq('id', r.id);
       if (error) { toast(t('errorGeneric')); return; }
@@ -661,8 +722,9 @@
       <div class="panel stack-sm"><h3>${esc(t('reader'))}</h3>
         <div class="choices two" id="personas">${['tom', 'jasper'].map(x => `<button type="button" class="choice persona ${persona() === x ? 'selected' : ''}" data-p="${x}"><span class="avatar" aria-hidden="true">${personaEmoji(x)}</span><span class="title">${personaName(x)}</span></button>`).join('')}</div></div>
       <div class="panel stack-sm"><h3>${esc(t('language'))}</h3>${langSeg('lang')}</div>
-      ${window.SORS_PRO ? `<div class="panel stack-sm"><h3>${esc(t('mode'))}</h3><p class="muted small">${esc(p.role === 'reader' ? t('modeReaderNow') : t('modePersonalNow'))}</p>
-        <button class="btn ghost" id="mode" type="button">${esc(p.role === 'reader' ? t('switchPersonal') : t('switchReader'))}</button></div>` : ''}
+      ${window.SORS_PRO ? `<div class="panel stack-sm"><h3>${esc(t('readerTools'))}</h3><p class="muted small">${esc(p.role === 'reader' ? t('readerToolsOn') : t('readerToolsOff'))}</p>
+        ${p.role === 'reader' ? `<a class="btn ghost" href="#/pro/me">${esc(t('editReaderPage'))}</a>` : ''}
+        <button class="btn ghost" id="mode" type="button">${esc(p.role === 'reader' ? t('turnOffReader') : t('turnOnReader'))}</button></div>` : ''}
       <button class="btn ghost" id="out" type="button">${esc(t('signOut'))}</button>
       <button class="btn danger" id="delall" type="button">${esc(t('deleteAll'))}</button>
       <p class="note">Sors beta · Nox Studio</p></div>`;
@@ -676,9 +738,8 @@
     const modeBtn = document.getElementById('mode');
     if (modeBtn) modeBtn.addEventListener('click', async () => {
       const next = p.role === 'reader' ? 'personal' : 'reader';
-      try { await saveProfile({ role: next }); go(next === 'reader' ? (S.profile.display_name ? '#/pro' : '#/pro/setup') : '#/home'); } catch (e) { toast(t('errorGeneric')); }
+      try { await saveProfile({ role: next }); if (next === 'reader' && !S.profile.display_name) go('#/pro/setup'); else { toast(t('savedShort')); screenProfile(); } } catch (e) { toast(t('errorGeneric')); }
     });
-    if (p.role === 'reader' && window.SORS_PRO) window.SORS_PRO.tabs('profile');
     document.getElementById('out').addEventListener('click', async () => { await sb.auth.signOut(); S.profile = null; S.readingsCache = null; location.hash = ''; render(); });
     const del = document.getElementById('delall');
     del.addEventListener('click', async () => {
@@ -691,7 +752,7 @@
   }
 
   // ---------- shared API for reader mode (pro.js) ----------
-  window.SORS = { S, sb, t, esc, L, toast, go, noTabs, loading, imgUrl, cardBlock, positionLabel, shuffledDeck,
+  window.SORS = { S, sb, t, esc, L, toast, go, tabs, noTabs, loading, journalItem, bindJournalItems, imgUrl, cardBlock, positionLabel, shuffledDeck,
     saveProfile, loadStatic, setLang, langSeg, bindLangSeg, fmtDate, signFor, persona, personaName, personaEmoji,
     $app, $tabbar, rerender: () => render() };
 
@@ -702,15 +763,13 @@
     try {
       document.documentElement.lang = S.lang;
       if (location.hash.startsWith('#/s/') && window.SORS_PRO) { await window.SORS_PRO.clientEntry(location.hash.slice(4)); return; }
+      if (location.hash.startsWith('#/c/') && window.SORS_PRO && window.SORS_PRO.cardEntry) { await window.SORS_PRO.cardEntry(location.hash.slice(4)); return; }
       if (!S.session || S.session.user.is_anonymous) { screenSignIn(); return; }
       if (!S.profile || !S.cards.length) { noTabs(); loading(); await Promise.all([loadProfile(), loadStatic()]); }
       const onboarded = S.profile.birth_date || S.profile.reader_persona || S.profile.role === 'reader' || localStorage.getItem('sors-onboarded-' + S.session.user.id);
       let h = location.hash || '#/home';
       if (!onboarded) { screenOnboarding(); return; }
-      if (S.profile.role === 'reader' && window.SORS_PRO) {
-        if (h === '#/home' || h === '#/') h = '#/pro';
-        if (h.startsWith('#/pro')) { await window.SORS_PRO.route(h); return; }
-      }
+      if (S.profile.role === 'reader' && window.SORS_PRO && h.startsWith('#/pro')) { await window.SORS_PRO.route(h); return; }
       if (h.startsWith('#/read')) screenRead();
       else if (h.startsWith('#/journal/')) await screenEntry(h.split('/')[2]);
       else if (h.startsWith('#/journal')) await screenJournal();
@@ -730,7 +789,7 @@
     const had = !!S.session; S.session = session;
     if (!booted) return; // the first render happens in boot(), after every script has loaded
     if (event === 'SIGNED_IN' && !had) {
-      if (location.hash.includes('access_token') || location.hash.includes('error')) history.replaceState(null, '', location.pathname + '#/home');
+      if (location.hash.includes('access_token') || location.hash.includes('error')) { const bc = new URLSearchParams(location.search).get('card'); history.replaceState(null, '', location.pathname + (bc ? '#/c/' + bc : '#/home')); }
       render();
     }
     if (event === 'SIGNED_OUT') { S.profile = null; render(); }
@@ -738,7 +797,9 @@
   const boot = () => sb.auth.getSession().then(({ data }) => {
     booted = true;
     S.session = data.session;
-    if (location.hash.includes('access_token')) history.replaceState(null, '', location.pathname + '#/home');
+    const backToCard = new URLSearchParams(location.search).get('card');
+    if (location.hash.includes('access_token')) history.replaceState(null, '', location.pathname + (backToCard ? '#/c/' + backToCard : '#/home'));
+    else if (backToCard) history.replaceState(null, '', location.pathname + '#/c/' + backToCard);
     if (location.hash.includes('error_description')) {
       const msg = decodeURIComponent((location.hash.match(/error_description=([^&]+)/) || [])[1] || '').replace(/\+/g, ' ');
       history.replaceState(null, '', location.pathname); if (msg) setTimeout(() => toast(msg), 300);
