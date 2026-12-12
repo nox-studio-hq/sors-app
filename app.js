@@ -794,7 +794,7 @@
       const el = queue[k];
       if (el.dataset.stage === 'card') { timers.push(setTimeout(() => { el.hidden = false; end(); step(k + 1); }, 450)); return; }
       const words = (el.querySelector('.bubble') || el).textContent.trim().split(/\s+/).length;
-      const wait = 700 + Math.min(words * 30, 900);
+      const wait = 2000 + Math.min(words * 40, 1000); // 2–3 s: longer lines get a longer think
       const tmp = document.createElement('div'); tmp.innerHTML = thinkingMsg(personaAvatar(p), thinkLine(p, calmMode));
       think = tmp.firstElementChild; el.before(think); end();
       timers.push(setTimeout(() => { think.remove(); think = null; el.hidden = false; end(); sfxSay(p, el); timers.push(setTimeout(() => step(k + 1), 250)); }, wait));
