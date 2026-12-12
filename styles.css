@@ -907,3 +907,7 @@ html[lang="th"] .msg.thinking .think-line { font-style: normal; line-height: 24p
 .jump-latest.new .jump-dot { display: block; }
 .jump-latest:focus-visible { outline: 3px solid var(--action); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .jump-latest { transform: none; } }
+/* Icons are inlined now: always show the SVG, never the text fallback */
+.ic .fa, body:not(.fa-ready) .ic .fa { display: inline-block; }
+.ic .fb { display: none; }
+.ic .fb:only-child { display: inline; }
