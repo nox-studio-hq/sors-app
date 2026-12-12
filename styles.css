@@ -863,3 +863,13 @@ html[lang="th"] .sl-legend li { line-height: 24px; }
   .msg.reader .avatar { transition: box-shadow .2s; }
   .avatar.act-talk, .avatar.act-lean, .avatar.act-swish, .avatar.act-paw, .avatar.act-nod, .avatar.act-tilt { animation: fadeOnly .2s ease-out; }
 }
+
+/* Thinking: the reader pauses before speaking, with an in-character line (e.g. "Tom flicks an ear, thinking…"). */
+.msg.thinking .bubble.typing { display: flex; align-items: center; gap: 10px; }
+.msg.thinking .think-line { font-size: 14px; line-height: 20px; color: var(--text-weak, #5B6478); font-style: italic; }
+html[lang="th"] .msg.thinking .think-line { font-style: normal; line-height: 24px; }
+.msg.thinking .dots { height: 20px; flex: none; }
+.avatar.act-think { animation: avThink 1.6s ease-in-out infinite; }
+@keyframes avThink { 0%, 100% { transform: none; } 50% { transform: rotate(-6deg) translateY(-1px); } }
+@media (prefers-reduced-motion: reduce) { .avatar.act-think { animation: none; } }
+.thread [hidden], #after[hidden] { display: none !important; }

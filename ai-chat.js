@@ -45,7 +45,7 @@
       const all = [{ role: 'assistant', content: t('aiStart_' + p) }].concat(st.msgs);
       const lastA = st.busy ? -1 : all.map(m => m.role).lastIndexOf('assistant');
       const fresh = lastA === all.length - 1 && lastA !== st._animated;
-      if (fresh) st._animated = lastA;
+      if (fresh) { st._animated = lastA; if (window.SORS_SFX && lastA > 0) setTimeout(() => window.SORS_SFX.reader(p, all[lastA].content), 50); }
       const bubbles = all.map((m, i) => m.role === 'assistant'
         ? window.SORS.readerMsg(m.content, emoji, { fresh: fresh && i === lastA, speaking: i === lastA })
         : `<div class="msg me"><div class="bubble">${esc(m.content)}</div></div>`).join('');
@@ -53,7 +53,7 @@
       slot.innerHTML = `<div class="panel stack-sm aichat">
         <div class="row between"><h3>${esc(t('aiTitle', { name }))}</h3>${st.configured ? `<span class="chip">${esc(t('aiUsage', { a: Math.min(st.used, st.limit), b: st.limit }))}</span>` : ''}</div>
         ${st.crisis ? A.crisisPanel() : ''}
-        <div class="thread">${bubbles}${st.busy ? `<div class="msg reader"><div class="avatar" aria-hidden="true">${emoji}</div><div class="bubble typing" role="status"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="sr-only">${esc(t('aiThinking', { name }))}</span></div></div>` : ''}</div>
+        <div class="thread">${bubbles}${st.busy ? A.thinkingMsg(emoji, st.thinkLine || (st.thinkLine = A.thinkLine(p, st.crisis))) : ''}</div>
         ${blockedMsg ? `<p class="muted small">${esc(blockedMsg)}</p>` : `<form class="add-row" id="aiForm"><input id="aiIn" type="text" maxlength="1000" autocomplete="off" aria-label="${esc(t('aiPh', { name }))}" placeholder="${esc(t('aiPh', { name }))}" ${st.busy ? 'disabled' : ''}><button class="btn" type="submit" ${st.busy ? 'disabled' : ''}>${esc(t('aiSend'))}</button></form>`}
         <p class="note">${esc(t('aiNote', { name }))}</p></div>`;
       const f = slot.querySelector('#aiForm');
@@ -63,7 +63,7 @@
       e.preventDefault();
       const inp = slot.querySelector('#aiIn'); const text = inp.value.trim(); if (!text || st.busy) return;
       if (A.isCrisis(text)) st.crisis = true;
-      st.msgs.push({ role: 'user', content: text }); st.busy = true; draw();
+      st.msgs.push({ role: 'user', content: text }); st.thinkLine = null; st.busy = true; draw();
       const { data, error } = await sb.functions.invoke('ai-chat', { body: { reading_id: reading.id, message: text, lang: S.lang } });
       st.busy = false;
       if (error || !data || !data.reply) {

@@ -74,6 +74,30 @@
     [/lean|เอนตัว/i, 'act-lean'], [/tail|swish|wag|สะบัดหาง|กระดิกหาง/i, 'act-swish'],
     [/paw|เขี่ย|ตะปบ/i, 'act-paw'], [/nod|พยักหน้า/i, 'act-nod'], [/tilt|เอียงหัว|เอียงคอ/i, 'act-tilt']
   ];
+  // In-character "thinking" lines shown while the reader pauses before speaking.
+  const THINK = {
+    en: {
+      tom: ['{n} is studying the card…', '{n} narrows his eyes at the spread…', '{n} flicks an ear, thinking…', '{n} washes a paw while he thinks…', '{n} is choosing his words…'],
+      jasper: ['{n} is sniffing the cards…', '{n} tilts his head, thinking…', '{n} wags slowly while he thinks…', '{n} is digging for the right words…', '{n} perks up his ears…'],
+      calm: '{n} is thinking…'
+    },
+    th: {
+      tom: ['{n} กำลังจ้องไพ่ใบนี้…', '{n} หรี่ตามองไพ่…', '{n} กระดิกหูครุ่นคิด…', '{n} เลียอุ้งเท้าไปคิดไป…', '{n} กำลังเลือกคำพูด…'],
+      jasper: ['{n} กำลังดมไพ่…', '{n} เอียงหัวครุ่นคิด…', '{n} กระดิกหางช้า ๆ ไปคิดไป…', '{n} กำลังขุดหาคำที่ใช่…', '{n} ยกหูตั้งใจฟัง…'],
+      calm: '{n} กำลังคิด…'
+    }
+  };
+  let lastThink = -1;
+  function thinkLine(p, calmMode) {
+    const set = THINK[S.lang] || THINK.en; const n = personaName(p);
+    if (calmMode) return set.calm.replace('{n}', n);
+    const list = set[p === 'jasper' ? 'jasper' : 'tom'];
+    let k = Math.floor(Math.random() * list.length); if (k === lastThink) k = (k + 1) % list.length; lastThink = k;
+    return list[k].replace('{n}', n);
+  }
+  function thinkingMsg(avatarHtml, line) {
+    return `<div class="msg reader speaking thinking"><div class="avatar act-think" aria-hidden="true">${avatarHtml}</div><div class="bubble typing" role="status"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="think-line">${esc(line)}</span></div></div>`;
+  }
   function readerMsg(text, avatarHtml, o) {
     o = o || {};
     const m = /^\s*\*([^*]+)\*\s*/.exec(text || '');
@@ -81,7 +105,7 @@
     const words = m ? text.slice(m[0].length) : (text || '');
     const hit = action && ACTIONS.find(a => a[0].test(action));
     const act = o.fresh ? (hit ? hit[1] : 'act-talk') : '';
-    return `<div class="msg reader ${o.fresh ? 'pop' : ''} ${o.speaking ? 'speaking' : ''}"><div class="avatar ${act}" aria-hidden="true">${avatarHtml}</div><div class="bubble">${action ? `<span class="sr-only">${esc(action)}. </span>` : ''}${esc(words)}</div></div>`;
+    return `<div class="msg reader ${o.fresh ? 'pop' : ''} ${o.speaking ? 'speaking' : ''}" data-act="${esc(action)}"><div class="avatar ${act}" aria-hidden="true">${avatarHtml}</div><div class="bubble">${action ? `<span class="sr-only">${esc(action)}. </span>` : ''}${esc(words)}</div></div>`;
   }
   const personaEmoji = p => (p === 'jasper' ? '🐶' : '🐱');
   const personaAvatar = p => `<img class="av-img" src="${p === 'jasper' ? 'jasper' : 'tom'}-avatar.webp" alt="" width="192" height="192" decoding="async">`;
@@ -598,7 +622,7 @@
     cards.forEach(c => { c.style.transition = ''; });
     fan.classList.add('shuffling');
     // 2. riffle twice: halves split left and right, then fall back together interleaved
-    const split = () => { fan.classList.add('riffle'); cards.forEach((c, i) => { c.style.transform = `translate(${i % 2 ? 30 : -30}px, -6px) rotate(${i % 2 ? 4 : -4}deg)`; c.style.zIndex = i % 2 ? i : 200 - i; }); };
+    const split = () => { fan.classList.add('riffle'); if (window.SORS_SFX) window.SORS_SFX.play('riffle'); cards.forEach((c, i) => { c.style.transform = `translate(${i % 2 ? 30 : -30}px, -6px) rotate(${i % 2 ? 4 : -4}deg)`; c.style.zIndex = i % 2 ? i : 200 - i; }); };
     const merge = () => { fan.classList.remove('riffle'); cards.forEach((c, i) => { c.style.transform = stack(c); c.style.zIndex = (i * 37) % cards.length; }); };
     later(split, 180); later(merge, 380); later(split, 560); later(merge, 760);
     // 3. fan back out
@@ -687,6 +711,41 @@
     ch.sugg = [...new Set(keys)].slice(0, 4).map(k => c.sugg[k]).filter(Boolean);
   }
 
+  // New reader messages arrive one at a time: a short in-character "thinking" pause, then the message.
+  // Card messages follow a beat later. A tap on the conversation shows everything at once.
+  function sfxSay(p, el) {
+    if (!window.SORS_SFX) return;
+    const act = el.dataset.act; const b = el.querySelector('.bubble'); const sr = b && b.querySelector('.sr-only');
+    const words = b ? b.textContent.slice(sr ? sr.textContent.length : 0) : '';
+    window.SORS_SFX.reader(p, (act ? '*' + act + '* ' : '') + words);
+  }
+  function stageReveal(p, calmMode) {
+    const thread = document.getElementById('thread'); const after = document.getElementById('after');
+    const queue = [...thread.querySelectorAll('[data-stage]')];
+    if (!queue.length) return;
+    after.hidden = true;
+    const timers = []; let think = null; let done = false;
+    const end = () => { const el = document.getElementById('end'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'end' }); };
+    const finish = () => {
+      if (done) return; done = true; timers.forEach(clearTimeout);
+      if (think) think.remove();
+      queue.forEach(el => { el.hidden = false; el.removeAttribute('data-stage'); });
+      after.hidden = false; thread.removeEventListener('click', finish); setTimeout(end, 30);
+    };
+    thread.addEventListener('click', finish);
+    const step = k => {
+      if (done) return;
+      if (k >= queue.length) { finish(); return; }
+      const el = queue[k];
+      if (el.dataset.stage === 'card') { timers.push(setTimeout(() => { el.hidden = false; end(); step(k + 1); }, 450)); return; }
+      const words = (el.querySelector('.bubble') || el).textContent.trim().split(/\s+/).length;
+      const wait = 700 + Math.min(words * 30, 900);
+      const tmp = document.createElement('div'); tmp.innerHTML = thinkingMsg(personaAvatar(p), thinkLine(p, calmMode));
+      think = tmp.firstElementChild; el.before(think); end();
+      timers.push(setTimeout(() => { think.remove(); think = null; el.hidden = false; end(); sfxSay(p, el); timers.push(setTimeout(() => step(k + 1), 250)); }, wait));
+    };
+    step(0);
+  }
   function screenReveal() {
     const R = S.read; noTabs();
     if (!R.chat) chatStart();
@@ -722,11 +781,12 @@
       <div class="topbar read-top">${ch.hist && ch.hist.length ? `<button class="backbtn" id="undo" type="button">${fa('chevron-left', '‹')} ${esc(t('back'))}</button>` : '<span class="spacer"></span>'}<span class="row"><span class="avatar-sm" aria-hidden="true">${personaEmoji(p)}</span><span class="reader-name"><span class="logo-sm">${esc(personaName(p))}</span><span class="ai-tag">${esc(t('aiReader'))}</span></span></span>${CLOSE_BTN}</div>
       ${R.crisis ? crisisPanel() : ''}
       ${drawn.length > 1 ? `<details class="spread-panel" ${R.layoutOpen === false ? '' : 'open'}><summary>${esc(t('yourSpread'))}</summary>${(() => { const f = R._flipPos; R._flipPos = null; return spreadLayout(R.spread, drawn, ch.idx + 1, f); })()}</details>` : ''}
-      <div class="thread">${ch.log.map(bubble).join('')}</div>
-      ${chips ? `<div class="quick">${chips}</div>` : ''}
-      ${stepsPanel}
+      <div class="thread" id="thread">${ch.log.map((m, i) => (!m._seen && m.who !== 'me' ? bubble(m, i).replace(/^<div /, `<div data-stage="${m.who}" hidden `) : bubble(m, i))).join('')}</div>
+      <div id="after">${chips ? `<div class="quick">${chips}</div>` : ''}
+      ${stepsPanel}</div>
       <div id="end"></div></div>`;
     ch.log.forEach(m => { m._seen = true; });
+    stageReveal(p, ch.mood === 'worried');
     const scroll = () => { const el = document.getElementById(ch.step === 'steps' ? 'end' : 'end'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'end' }); };
     setTimeout(scroll, 60);
     bindClose(); saveDraft();
@@ -957,6 +1017,8 @@
       <div class="panel stack-sm"><h3>${esc(t('language'))}</h3><p class="muted small">${esc(t('languageHelp'))}</p>${langSeg('lang')}</div>
       <div class="panel stack-sm"><h3>${esc(t('appearance'))}</h3><p class="muted small">${esc(t('appearanceHelp'))}</p>
         <div class="seg three" id="theme" role="radiogroup" aria-label="${esc(t('appearance'))}">${['auto', 'light', 'dark'].map(k => `<button type="button" role="radio" aria-checked="${themePref() === k}" data-theme-k="${k}" class="${themePref() === k ? 'on' : ''}">${esc(t('theme_' + k))}</button>`).join('')}</div></div>
+      <div class="panel stack-sm"><h3>${esc(t('sounds'))}</h3><p class="muted small">${esc(t('soundsHelp'))}</p>
+        <div class="seg" id="sound" role="radiogroup" aria-label="${esc(t('sounds'))}">${['off', 'on'].map(k => { const cur = window.SORS_SFX && window.SORS_SFX.on() ? 'on' : 'off'; return `<button type="button" role="radio" aria-checked="${cur === k}" data-sound="${k}" class="${cur === k ? 'on' : ''}">${esc(t('sound_' + k))}</button>`; }).join('')}</div></div>
       <button class="btn ghost" id="out" type="button">${esc(t('signOut'))}</button>
       <button class="btn danger" id="delall" type="button">${esc(t('deleteAll'))}</button>
       <p class="note">Sors beta · Nox Studio</p></div>`;
@@ -965,6 +1027,11 @@
       try { localStorage.setItem('sors-theme', b.dataset.themeK); } catch (e) { /* this device only */ }
       applyTheme();
       $app.querySelectorAll('#theme button').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); });
+    }));
+    $app.querySelectorAll('#sound button').forEach(b => b.addEventListener('click', () => {
+      const v = b.dataset.sound === 'on'; if (!window.SORS_SFX) return;
+      window.SORS_SFX.set(v); if (v) window.SORS_SFX.sample(persona());
+      $app.querySelectorAll('#sound button').forEach(x => { const sel = x === b; x.classList.toggle('on', sel); x.setAttribute('aria-checked', String(sel)); });
     }));
     document.getElementById('savebday').addEventListener('click', async () => {
       try { await saveProfile({ birth_date: document.getElementById('bday').value || null }); toast(t('savedShort')); screenProfile(); } catch (e) { toast(t('errorGeneric')); }
@@ -990,7 +1057,7 @@
 
   // ---------- shared API for reader mode (pro.js) ----------
   window.SORS = { S, sb, t, esc, L, toast, go, tabs, noTabs, loading, journalItem, bindJournalItems, imgUrl, cardBlock, positionLabel, shuffledDeck,
-    fa, isCrisis, crisisPanel, saveProfile, loadStatic, setLang, langSeg, bindLangSeg, fmtDate, signFor, persona, personaName, personaEmoji, personaAvatar, readerMsg,
+    fa, isCrisis, crisisPanel, saveProfile, loadStatic, setLang, langSeg, bindLangSeg, fmtDate, signFor, persona, personaName, personaEmoji, personaAvatar, readerMsg, thinkingMsg, thinkLine,
     $app, $tabbar, rerender: () => render() };
 
   // ---------- router ----------
