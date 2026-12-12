@@ -163,20 +163,25 @@
   // Font Awesome Pro icons load from the private-licence icon file in Supabase storage (brand bucket), never from this repo.
   // Until it loads (or if it fails), each icon shows its built-in fallback.
   const fa = (name, fallback, solid) => `<span class="ic" aria-hidden="true"><svg class="fa" width="24" height="24"><use href="#fa-${solid ? 's' : 'l'}-${name}"></use></svg><span class="fb">${fallback}</span></span>`;
-  // Sors line icons (our own, drawn on a 24px grid at 1.6 stroke to sit with the Font Awesome Light set). Always available.
-  const SI = {
-    plus: '<path d="M12 5v14M5 12h14"/>',
+  // Icons for buttons. Font Awesome Pro Light (from the design system's Icons group), inlined so they take currentColor.
+  // The ones marked TEMP are Sors stand-ins until the matching Font Awesome icon is added to the design system.
+  const FA_L = {
+    plus: ['0 0 448 512', 'M240 48c0-8.8-7.2-16-16-16s-16 7.2-16 16l0 192-192 0c-8.8 0-16 7.2-16 16s7.2 16 16 16l192 0 0 192c0 8.8 7.2 16 16 16s16-7.2 16-16l0-192 192 0c8.8 0 16-7.2 16-16s-7.2-16-16-16l-192 0 0-192z'],
+    send: ['0 0 576 512', 'M275 292L524.1 42.8 362.5 494.1c-.4 1.1-1.5 1.9-2.7 1.9-1.2 0-2.2-.7-2.6-1.8L275 292zM501.5 20.2L252.4 269.4 50.1 187.2c-1.1-.4-1.8-1.5-1.8-2.6 0-1.2 .8-2.3 1.9-2.7L501.5 20.2zM38.1 216.8l205.8 83.6 83.6 205.8c5.3 13.1 18.1 21.7 32.3 21.7 14.7 0 27.8-9.2 32.8-23.1L570.6 8c3.5-9.8 1-20.6-6.3-28s-18.2-9.8-28-6.3L39.4 151.7c-13.9 5-23.1 18.1-23.1 32.8 0 14.2 8.6 27 21.7 32.3z'],
+    shuffle: ['0 0 512 512', 'M427.3 36.7c-6.2-6.2-16.4-6.2-22.6 0s-6.2 16.4 0 22.6l52.7 52.7-97.4 0c-30.2 0-58.7 14.2-76.8 38.4l-29.2 38.9 20 26.7 34.8-46.4C320.9 153.5 339.9 144 360 144l97.4 0-52.7 52.7c-6.2 6.2-6.2 16.4 0 22.6s16.4 6.2 22.6 0l80-80c6.2-6.2 6.2-16.4 0-22.6l-80-80zM139.2 342.4C127.1 358.5 108.1 368 88 368l-72 0c-8.8 0-16 7.2-16 16s7.2 16 16 16l72 0c30.2 0 58.7-14.2 76.8-38.4l29.2-38.9-20-26.7-34.8 46.4zM404.7 475.3c6.2 6.2 16.4 6.2 22.6 0l80-80c6.2-6.2 6.2-16.4 0-22.6l-80-80c-6.2-6.2-16.4-6.2-22.6 0s-6.2 16.4 0 22.6l52.7 52.7-93.4 0c-22.7 0-44-10.7-57.6-28.8L167.2 153.6C147.6 127.4 116.7 112 84 112l-68 0c-8.8 0-16 7.2-16 16s7.2 16 16 16l68 0c22.7 0 44 10.7 57.6 28.8L280.8 358.4C300.4 384.6 331.3 400 364 400l93.4 0-52.7 52.7c-6.2 6.2-6.2 16.4 0 22.6z'],
+    rotate: ['0 0 512 512', 'M480.2 43.3l-100.8 100.7 100.8 0 0-100.7zm32 108.7c0 13.3-10.7 24-24 24l-128.1 0c-9.7 0-18.5-5.8-22.2-14.8s-1.7-19.3 5.2-26.2l53.5-53.5c-88-71-217.2-65.7-298.9 16.1-39.9 39.9-61.6 91.2-65.1 143.5-.6 8.8-8.2 15.5-17 14.9S.1 247.8 .7 238.9c4-59.7 28.8-118.3 74.4-164 94.3-94.3 243.7-99.6 344.3-16.2L471.2 7c6.9-6.9 17.2-8.9 26.2-5.2S512.2 14.3 512.2 24l0 128zM479.6 270.9c.6-8.8 8.2-15.5 17-14.9s15.5 8.2 14.9 17c-4 59.7-28.8 118.3-74.4 164-94.3 94.3-243.7 99.6-344.3 16.2L41 505c-6.9 6.9-17.2 8.9-26.2 5.2S0 497.7 0 488L0 360c0-13.3 10.7-24 24-24l128.1 0c9.7 0 18.5 5.8 22.2 14.8s1.7 19.3-5.2 26.2l-53.5 53.5c88 71 217.2 65.7 298.9-16.1 39.9-39.9 61.6-91.2 65.1-143.4zM32 368L32 468.7 132.8 368 32 368z'],
+    share: ['0 0 512 512', 'M448 96c0-35.3-28.7-64-64-64s-64 28.7-64 64c0 5.6 .7 11 2 16.1 2.6 10.2 7.7 19.4 14.6 26.9 .3 .4 .6 .7 1 1 11.7 12.3 28.1 19.9 46.4 19.9 35.3 0 64-28.7 64-64zM293.5 128c-3.5-10-5.5-20.8-5.5-32 0-53 43-96 96-96s96 43 96 96-43 96-96 96c-30.3 0-57.4-14.1-75-36L186.5 224c3.5 10 5.5 20.8 5.5 32s-1.9 22-5.5 32L309 356c17.6-22 44.6-36 75-36 53 0 96 43 96 96s-43 96-96 96-96-43-96-96c0-11.2 1.9-22 5.5-32L171 316c-17.6 22-44.6 36-75 36-53 0-96-43-96-96s43-96 96-96c30.3 0 57.4 14.1 75 36l122.5-68zM142.4 211.9c-11.7-12.3-28.1-19.9-46.4-19.9-35.3 0-64 28.7-64 64s28.7 64 64 64c18.3 0 34.7-7.7 46.4-19.9 6.7-7 11.8-15.6 14.7-25 .3-1 .6-1.9 .8-2.9 1.3-5.1 2-10.6 2-16.1s-.7-11-2-16.1c-2.6-10.2-7.7-19.4-14.6-26.9-.3-.4-.6-.7-1-1zM384 480c35.3 0 64-28.7 64-64s-28.7-64-64-64c-18.3 0-34.7 7.6-46.4 19.9-.3 .3-.7 .7-1 1-6.9 7.5-11.9 16.7-14.6 26.9-1.3 5.1-2 10.5-2 16.1 0 35.3 28.7 64 64 64z'],
+  };
+  const SI = { // TEMP stand-ins: volume-high, volume-xmark, circle-question, copy, arrow-right-from-bracket
     volume: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11"/>',
     'volume-off': '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
-    shuffle: '<path d="M3 7h3c2.2 0 3.4 1.2 4.6 3l2.8 4c1.2 1.8 2.4 3 4.6 3H21M3 17h3c1.4 0 2.4-.5 3.3-1.4M14.7 8.4C15.6 7.5 16.6 7 18 7h3M18.5 4.5L21 7l-2.5 2.5M18.5 14.5L21 17l-2.5 2.5"/>',
-    send: '<path d="M21 3L10 14M21 3l-6.5 18-4.5-7-7-4.5z"/>',
-    rotate: '<path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/>',
     help: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.6"/><circle cx="12" cy="16.9" r=".4" fill="currentColor"/>',
-    share: '<path d="M12 3v12M8 7l4-4 4 4M7 11H5v10h14V11h-2"/>',
     copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
     'sign-out': '<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 8l-4 4 4 4M6 12h10"/>'
   };
-  const ico = name => `<svg class="si" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${SI[name] || ''}</svg>`;
+  const ico = name => FA_L[name]
+    ? `<svg class="si" aria-hidden="true" width="24" height="24" viewBox="${FA_L[name][0]}"><path fill="currentColor" d="${FA_L[name][1]}"/></svg>`
+    : `<svg class="si" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${SI[name] || ''}</svg>`;
   (function loadIcons() {
     try {
       fetch(cfg.supabaseUrl + '/storage/v1/object/public/brand/icons.svg').then(r => r.ok ? r.text() : Promise.reject(r.status)).then(txt => {
