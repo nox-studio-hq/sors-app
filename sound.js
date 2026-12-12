@@ -1,10 +1,21 @@
 /* Sors sounds, made in code with Web Audio (no audio files yet).
-   Off by default; turned on in Profile > Settings > Sounds. Stays quiet when the phone is on silent (iOS 17+).
+   Off by default; managed in Profile > Settings > Sounds (on/off, volume, voices, shuffle), with a quick mute in the reading. Stays quiet when the phone is on silent (iOS 17+).
    Replace any of these with licensed recordings later by swapping the function body for a buffer play. */
 (function () {
-  let ctx = null;
-  const KEY = 'sors-sound';
+  let ctx = null; let bus = null;
+  const KEY = 'sors-sound'; const PREFS = 'sors-sound-prefs';
+  const VOL = { low: 0.4, medium: 0.7, high: 1 };
   const on = () => { try { return localStorage.getItem(KEY) === 'on'; } catch (e) { return false; } };
+  // Sound settings: volume (low, medium, high) and which groups play (reader voices, card shuffle).
+  function prefs() {
+    let p = {}; try { p = JSON.parse(localStorage.getItem(PREFS) || '{}') || {}; } catch (e) { /* defaults */ }
+    return { volume: VOL[p.volume] ? p.volume : 'medium', voices: p.voices !== false, shuffle: p.shuffle !== false };
+  }
+  function setPrefs(patch) {
+    const p = Object.assign(prefs(), patch); try { localStorage.setItem(PREFS, JSON.stringify(p)); } catch (e) { /* this device only */ }
+    if (bus) bus.gain.value = VOL[p.volume];
+    return p;
+  }
   const reduce = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function ac() {
@@ -12,6 +23,7 @@
       const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
       try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) { /* older Safari */ }
       ctx = new C();
+      bus = ctx.createGain(); bus.gain.value = VOL[prefs().volume]; bus.connect(ctx.destination);
     }
     if (ctx.state === 'suspended') ctx.resume();
     return ctx;
@@ -24,7 +36,7 @@
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const s = c.createBufferSource(); s.buffer = b; return s;
   }
-  function out(c, vol) { const g = c.createGain(); g.gain.value = vol; g.connect(c.destination); return g; }
+  function out(c, vol) { const g = c.createGain(); g.gain.value = vol; g.connect(bus || c.destination); return g; }
 
   // A voiced sound: a buzzy source through moving vowel formants, with a pitch glide. Used for meow and woof.
   function voice(c, t0, dur, pitch, formants, vol) {
@@ -84,7 +96,7 @@
   // What to play when Tom or Jasper says something: their action if there is one, else a small voice;
   // a closing "Meow." or "Woof!" gets the full call.
   function reader(persona, text) {
-    if (!on()) return;
+    if (!on() || !prefs().voices) return;
     const s = String(text || '');
     const act = (/^\s*\*([^*]+)\*/.exec(s) || [])[1] || '';
     try {
@@ -96,8 +108,8 @@
       if (/(Woof!|โฮ่ง!)\s*$/u.test(s)) setTimeout(SFX.woof, 450);
     } catch (e) { /* audio not available */ }
   }
-  function play(name) { if (on() && SFX[name]) { try { SFX[name](); } catch (e) { /* audio not available */ } } }
+  function play(name) { if (name === 'riffle' && !prefs().shuffle) return; if (on() && SFX[name]) { try { SFX[name](); } catch (e) { /* audio not available */ } } }
   function set(v) { try { localStorage.setItem(KEY, v ? 'on' : 'off'); } catch (e) { /* this device only */ } if (v) ac(); }
 
-  window.SORS_SFX = { on, set, play, reader, sample(persona) { if (persona === 'jasper') SFX.woof(); else SFX.meow(); }, reduce };
+  window.SORS_SFX = { on, set, play, reader, prefs, setPrefs, sample(persona) { if (persona === 'jasper') SFX.woof(); else SFX.meow(); }, reduce };
 })();

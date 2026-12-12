@@ -79,8 +79,8 @@
   function shareRow(msg, link) {
     return `<div class="share-row">
       <a class="btn sm line" href="${esc(lineHref(msg))}" target="_blank" rel="noopener">${esc(t('line'))}</a>
-      ${navigator.share ? `<button type="button" class="btn ghost sm" data-sharetext="${esc(msg)}">${esc(t('share'))}</button>` : ''}
-      <button type="button" class="btn ghost sm" data-copytext="${esc(link)}">${esc(t('copy'))}</button></div>`;
+      ${navigator.share ? `<button type="button" class="btn ghost sm" data-sharetext="${esc(msg)}">${A.ico('share')} ${esc(t('share'))}</button>` : ''}
+      <button type="button" class="btn ghost sm" data-copytext="${esc(link)}">${A.ico('copy')} ${esc(t('copy'))}</button></div>`;
   }
   function bindShareRow(root) {
     root.querySelectorAll('[data-sharetext]').forEach(b => b.addEventListener('click', () => navigator.share({ title: 'Sors', text: b.dataset.sharetext }).catch(() => {})));
@@ -294,8 +294,8 @@
           <h3>${esc(t('messageTitle'))}</h3>
           <textarea id="smsg" maxlength="2000" placeholder="${esc(t('messagePh'))}">${esc(s.message || '')}</textarea>
           <h3>${esc(t('actionsForClient'))}</h3>
-          <div>${st.acts.map(a => `<div class="check-row"><div class="check ${a.is_done ? 'done' : ''}"><span class="box" aria-hidden="true">${a.is_done ? '✓' : ''}</span><span class="txt">${esc(a.text)}</span></div><button type="button" class="rm" data-rmact="${a.id}" aria-label="${esc(t('delete'))}">✕</button></div>`).join('')}</div>
-          <label class="lbl" for="actin">${esc(t('addStepLabel'))}</label><form class="add-row" id="actf"><input id="actin" type="text" maxlength="140" placeholder="${esc(t('actionPh2'))}"><button class="btn" type="submit">${esc(t('addStep'))}</button></form>
+          <div>${st.acts.map(a => `<div class="check-row"><div class="check ${a.is_done ? 'done' : ''}"><span class="box" aria-hidden="true">${a.is_done ? '✓' : ''}</span><span class="txt">${esc(a.text)}</span></div><button type="button" class="rm" data-rmact="${a.id}" aria-label="${esc(t('delete'))}">${A.fa('xmark', '✕')}</button></div>`).join('')}</div>
+          <label class="lbl" for="actin">${esc(t('addStepLabel'))}</label><form class="add-row" id="actf"><input id="actin" type="text" maxlength="140" placeholder="${esc(t('actionPh2'))}"><button class="btn icon-btn" type="submit" aria-label="${esc(t('addStep'))}">${A.ico('plus')}</button></form>
         </div>
 
         <div class="panel stack-sm private">

@@ -873,3 +873,20 @@ html[lang="th"] .msg.thinking .think-line { font-style: normal; line-height: 24p
 @keyframes avThink { 0%, 100% { transform: none; } 50% { transform: rotate(-6deg) translateY(-1px); } }
 @media (prefers-reduced-motion: reduce) { .avatar.act-think { animation: none; } }
 .thread [hidden], #after[hidden] { display: none !important; }
+
+/* ---------- Sors line icons ---------- */
+.si { width: 20px; height: 20px; flex: none; display: inline-block; vertical-align: middle; }
+.btn .si { margin-right: 2px; }
+.closebtn .si { width: 22px; height: 22px; }
+.btn.icon-btn { width: 52px; min-width: 52px; padding: 0; flex: none; }
+.btn.icon-btn .si { width: 22px; height: 22px; margin: 0; }
+.add-row .btn.icon-btn { min-width: 52px; }
+.rm .ic .fa { width: 18px; height: 18px; }
+/* Settings switch row */
+.sw-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 0; border: 0; background: none; color: var(--text-strong, var(--ink)); font-size: 16px; text-align: left; }
+.sw { position: relative; width: 48px; height: 28px; border-radius: 999px; background: var(--stroke-strong, #9AA0AE); flex: none; transition: background .2s; }
+.sw i { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+.sw-row[aria-checked="true"] .sw { background: var(--action, var(--navy)); }
+.sw-row[aria-checked="true"] .sw i { transform: translateX(20px); }
+.sw-row:focus-visible { outline: 3px solid var(--action); outline-offset: 2px; border-radius: 8px; }
+.seg.three { grid-template-columns: 1fr 1fr 1fr; }

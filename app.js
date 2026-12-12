@@ -163,6 +163,20 @@
   // Font Awesome Pro icons load from the private-licence icon file in Supabase storage (brand bucket), never from this repo.
   // Until it loads (or if it fails), each icon shows its built-in fallback.
   const fa = (name, fallback, solid) => `<span class="ic" aria-hidden="true"><svg class="fa" width="24" height="24"><use href="#fa-${solid ? 's' : 'l'}-${name}"></use></svg><span class="fb">${fallback}</span></span>`;
+  // Sors line icons (our own, drawn on a 24px grid at 1.6 stroke to sit with the Font Awesome Light set). Always available.
+  const SI = {
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    volume: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11"/>',
+    'volume-off': '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
+    shuffle: '<path d="M3 7h3c2.2 0 3.4 1.2 4.6 3l2.8 4c1.2 1.8 2.4 3 4.6 3H21M3 17h3c1.4 0 2.4-.5 3.3-1.4M14.7 8.4C15.6 7.5 16.6 7 18 7h3M18.5 4.5L21 7l-2.5 2.5M18.5 14.5L21 17l-2.5 2.5"/>',
+    send: '<path d="M21 3L10 14M21 3l-6.5 18-4.5-7-7-4.5z"/>',
+    rotate: '<path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/>',
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.6"/><circle cx="12" cy="16.9" r=".4" fill="currentColor"/>',
+    share: '<path d="M12 3v12M8 7l4-4 4 4M7 11H5v10h14V11h-2"/>',
+    copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+    'sign-out': '<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 8l-4 4 4 4M6 12h10"/>'
+  };
+  const ico = name => `<svg class="si" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${SI[name] || ''}</svg>`;
   (function loadIcons() {
     try {
       fetch(cfg.supabaseUrl + '/storage/v1/object/public/brand/icons.svg').then(r => r.ok ? r.text() : Promise.reject(r.status)).then(txt => {
@@ -455,12 +469,21 @@
   }
   // Background watermark: 'home', 'table' or none.
   function wm(kind) { document.body.classList.toggle('wm-home', kind === 'home'); document.body.classList.toggle('wm-table', kind === 'table'); }
-  const CLOSE_BTN = `<span class="row read-actions"><button class="closebtn helpbtn" id="readHelp" type="button" aria-label="Help">?</button><button class="closebtn" id="closeRead" type="button" aria-label="${'Close'}">${fa('xmark', '✕')}</button></span>`;
+  const muteBtn = () => window.SORS_SFX ? `<button class="closebtn mutebtn" id="mute" type="button" aria-pressed="${!window.SORS_SFX.on()}" aria-label="${esc(window.SORS_SFX.on() ? t('soundMute') : t('soundUnmute'))}">${ico(window.SORS_SFX.on() ? 'volume' : 'volume-off')}</button>` : '';
+  const CLOSE_BTN = (withMute) => `<span class="row read-actions">${withMute ? muteBtn() : ''}<button class="closebtn helpbtn" id="readHelp" type="button" aria-label="${esc(t('helpOpen'))}">${ico('help')}</button><button class="closebtn" id="closeRead" type="button" aria-label="${esc(t('close'))}">${fa('xmark', '✕')}</button></span>`;
+  function bindMute() {
+    const b = document.getElementById('mute'); if (!b) return;
+    b.addEventListener('click', () => {
+      const v = !window.SORS_SFX.on(); window.SORS_SFX.set(v);
+      b.innerHTML = ico(v ? 'volume' : 'volume-off'); b.setAttribute('aria-pressed', String(!v)); b.setAttribute('aria-label', v ? t('soundMute') : t('soundUnmute'));
+      toast(v ? t('soundOnToast') : t('soundOffToast'));
+    });
+  }
   function stepHeader(stepNo) {
     return `<div class="topbar read-top">
       ${stepNo > 1 ? `<button class="backbtn" id="back" type="button">${fa('chevron-left', '‹')} ${esc(t('back'))}</button>` : '<span class="spacer"></span>'}
       <div class="progress" aria-hidden="true">${[1, 2, 3, 4].map(i => `<i class="${i <= stepNo ? 'on' : ''}"></i>`).join('')}</div>
-      ${CLOSE_BTN}</div>`;
+      ${CLOSE_BTN()}</div>`;
   }
   // In-context help for how readings work (heuristic 10, Dec 11).
   function openHelp() {
@@ -545,7 +568,7 @@
       <div class="fan-wrap" id="fan" aria-label="Deck"></div>
       <p class="fan-status" id="status"></p>
       <button class="btn gold" id="reveal" type="button">${esc(t('reveal'))}</button>
-      <button class="btn ghost" id="shuffle" type="button">${esc(t('shuffle'))}</button>
+      <button class="btn ghost" id="shuffle" type="button">${ico('shuffle')} ${esc(t('shuffle'))}</button>
       <button class="link" id="autoPick" type="button">${esc(t('autoPick'))}</button></div>`;
     document.getElementById('back').addEventListener('click', () => { R.step = 'spread'; screenRead(); });
     const fan = document.getElementById('fan');
@@ -713,6 +736,33 @@
 
   // New reader messages arrive one at a time: a short in-character "thinking" pause, then the message.
   // Card messages follow a beat later. A tap on the conversation shows everything at once.
+  // ----- Settings: Sounds (on/off, volume, which sounds) -----
+  function soundPanel() {
+    const X = window.SORS_SFX; if (!X) return '';
+    const isOn = X.on(); const pr = X.prefs();
+    const seg = (id, keys, cur, label) => `<div class="seg ${keys.length === 3 ? 'three' : ''}" id="${id}" role="radiogroup" aria-label="${esc(label)}">${keys.map(k => `<button type="button" role="radio" aria-checked="${cur === k}" data-v="${k}" class="${cur === k ? 'on' : ''}">${esc(t('sound_' + k))}</button>`).join('')}</div>`;
+    const sw = (id, on, label) => `<button type="button" class="sw-row" id="${id}" role="switch" aria-checked="${on}"><span>${esc(label)}</span><span class="sw" aria-hidden="true"><i></i></span></button>`;
+    return `<div class="panel stack-sm" id="soundPanel"><h3>${esc(t('sounds'))}</h3><p class="muted small">${esc(t('soundsHelp'))}</p>
+      ${seg('sndOn', ['off', 'on'], isOn ? 'on' : 'off', t('sounds'))}
+      <div class="stack-sm" ${isOn ? '' : 'hidden'} id="sndMore">
+        <p class="lbl">${esc(t('soundVolume'))}</p>${seg('sndVol', ['low', 'medium', 'high'], pr.volume, t('soundVolume'))}
+        ${sw('sndVoices', pr.voices, t('soundVoices', { name: personaName(persona()) }))}
+        ${sw('sndShuffle', pr.shuffle, t('soundShuffle'))}
+        <button type="button" class="btn ghost" id="sndTest">${ico('volume')} ${esc(t('soundTest'))}</button>
+      </div></div>`;
+  }
+  function bindSoundPanel() {
+    const X = window.SORS_SFX; const box = document.getElementById('soundPanel'); if (!X || !box) return;
+    const segBind = (id, fn) => box.querySelectorAll('#' + id + ' button').forEach(b => b.addEventListener('click', () => {
+      box.querySelectorAll('#' + id + ' button').forEach(x => { const sel = x === b; x.classList.toggle('on', sel); x.setAttribute('aria-checked', String(sel)); });
+      fn(b.dataset.v);
+    }));
+    segBind('sndOn', v => { X.set(v === 'on'); document.getElementById('sndMore').hidden = v !== 'on'; if (v === 'on') X.sample(persona()); });
+    segBind('sndVol', v => { X.setPrefs({ volume: v }); X.sample(persona()); });
+    const swBind = (id, key) => { const b = document.getElementById(id); b.addEventListener('click', () => { const v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', String(v)); X.setPrefs({ [key]: v }); }); };
+    swBind('sndVoices', 'voices'); swBind('sndShuffle', 'shuffle');
+    document.getElementById('sndTest').addEventListener('click', () => { X.sample(persona()); if (X.prefs().shuffle) setTimeout(() => X.play('riffle'), 700); });
+  }
   function sfxSay(p, el) {
     if (!window.SORS_SFX) return;
     const act = el.dataset.act; const b = el.querySelector('.bubble'); const sr = b && b.querySelector('.sr-only');
@@ -772,13 +822,13 @@
       <div class="panel stack-sm">
         <h3>${esc(t('actionsTitle'))}</h3>
         <div class="sugg">${ch.sugg.filter(x => !R.actions.includes(x)).map((x, i) => `<button type="button" class="qr" data-sugg="${esc(x)}">＋ ${esc(x)}</button>`).join('')}</div>
-        <div id="acts">${R.actions.map((a, i) => `<div class="chosen"><span class="dot" aria-hidden="true">•</span><span class="txt">${esc(a)}</span><button class="rm" data-rm="${i}" type="button" aria-label="${esc(t('delete'))}">✕</button></div>`).join('')}</div>
-        <label class="lbl" for="act">${esc(t('addStepLabel'))}</label><form class="add-row" id="addf"><input id="act" type="text" maxlength="140" placeholder="${esc(t('actionPh'))}"><button class="btn" type="submit">${esc(t('addStep'))}</button></form>
+        <div id="acts">${R.actions.map((a, i) => `<div class="chosen"><span class="dot" aria-hidden="true">•</span><span class="txt">${esc(a)}</span><button class="rm" data-rm="${i}" type="button" aria-label="${esc(t('delete'))}">${fa('xmark', '✕')}</button></div>`).join('')}</div>
+        <label class="lbl" for="act">${esc(t('addStepLabel'))}</label><form class="add-row" id="addf"><input id="act" type="text" maxlength="140" placeholder="${esc(t('actionPh'))}"><button class="btn icon-btn" type="submit" aria-label="${esc(t('addStep'))}">${ico('plus')}</button></form>
       </div>
       <p class="note">${esc(t('placeholderNote'))}</p>
       <button class="btn gold" id="save" type="button">${esc(c.stepsDone)}</button>` : '';
     $app.innerHTML = `<div class="stack">
-      <div class="topbar read-top">${ch.hist && ch.hist.length ? `<button class="backbtn" id="undo" type="button">${fa('chevron-left', '‹')} ${esc(t('back'))}</button>` : '<span class="spacer"></span>'}<span class="row"><span class="avatar-sm" aria-hidden="true">${personaEmoji(p)}</span><span class="reader-name"><span class="logo-sm">${esc(personaName(p))}</span><span class="ai-tag">${esc(t('aiReader'))}</span></span></span>${CLOSE_BTN}</div>
+      <div class="topbar read-top">${ch.hist && ch.hist.length ? `<button class="backbtn" id="undo" type="button">${fa('chevron-left', '‹')} ${esc(t('back'))}</button>` : '<span class="spacer"></span>'}<span class="row"><span class="avatar-sm" aria-hidden="true">${personaEmoji(p)}</span><span class="reader-name"><span class="logo-sm">${esc(personaName(p))}</span><span class="ai-tag">${esc(t('aiReader'))}</span></span></span>${CLOSE_BTN(true)}</div>
       ${R.crisis ? crisisPanel() : ''}
       ${drawn.length > 1 ? `<details class="spread-panel" ${R.layoutOpen === false ? '' : 'open'}><summary>${esc(t('yourSpread'))}</summary>${(() => { const f = R._flipPos; R._flipPos = null; return spreadLayout(R.spread, drawn, ch.idx + 1, f); })()}</details>` : ''}
       <div class="thread" id="thread">${ch.log.map((m, i) => (!m._seen && m.who !== 'me' ? bubble(m, i).replace(/^<div /, `<div data-stage="${m.who}" hidden `) : bubble(m, i))).join('')}</div>
@@ -786,6 +836,7 @@
       ${stepsPanel}</div>
       <div id="end"></div></div>`;
     ch.log.forEach(m => { m._seen = true; });
+    bindMute();
     stageReveal(p, ch.mood === 'worried');
     const scroll = () => { const el = document.getElementById(ch.step === 'steps' ? 'end' : 'end'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'end' }); };
     setTimeout(scroll, 60);
@@ -943,8 +994,8 @@
       <div class="panel">${r.reading_cards.map((c, i) => cardBlock({ ...c, position_label: positionLabel(r.spread, c.position) || c.position_label }, i, false)).join('')}</div>
       <div class="panel stack-sm">
         <h3>${esc(t('steps'))}</h3>
-        <div id="acts">${r.action_items.map(a => `<div class="check-row">${checkItem(a)}<button type="button" class="rm" data-rmact="${a.id}" aria-label="${esc(t('delete'))}">✕</button></div>`).join('')}</div>
-        <label class="lbl" for="act">${esc(t('addStepLabel'))}</label><form class="add-row" id="addf"><input id="act" type="text" maxlength="140" placeholder="${esc(t('actionPh'))}"><button class="btn" type="submit">${esc(t('addStep'))}</button></form>
+        <div id="acts">${r.action_items.map(a => `<div class="check-row">${checkItem(a)}<button type="button" class="rm" data-rmact="${a.id}" aria-label="${esc(t('delete'))}">${fa('xmark', '✕')}</button></div>`).join('')}</div>
+        <label class="lbl" for="act">${esc(t('addStepLabel'))}</label><form class="add-row" id="addf"><input id="act" type="text" maxlength="140" placeholder="${esc(t('actionPh'))}"><button class="btn icon-btn" type="submit" aria-label="${esc(t('addStep'))}">${ico('plus')}</button></form>
       </div>
       <div class="panel stack-sm">
         <h3>${esc(t('didItHappen'))}</h3>
@@ -1017,9 +1068,8 @@
       <div class="panel stack-sm"><h3>${esc(t('language'))}</h3><p class="muted small">${esc(t('languageHelp'))}</p>${langSeg('lang')}</div>
       <div class="panel stack-sm"><h3>${esc(t('appearance'))}</h3><p class="muted small">${esc(t('appearanceHelp'))}</p>
         <div class="seg three" id="theme" role="radiogroup" aria-label="${esc(t('appearance'))}">${['auto', 'light', 'dark'].map(k => `<button type="button" role="radio" aria-checked="${themePref() === k}" data-theme-k="${k}" class="${themePref() === k ? 'on' : ''}">${esc(t('theme_' + k))}</button>`).join('')}</div></div>
-      <div class="panel stack-sm"><h3>${esc(t('sounds'))}</h3><p class="muted small">${esc(t('soundsHelp'))}</p>
-        <div class="seg" id="sound" role="radiogroup" aria-label="${esc(t('sounds'))}">${['off', 'on'].map(k => { const cur = window.SORS_SFX && window.SORS_SFX.on() ? 'on' : 'off'; return `<button type="button" role="radio" aria-checked="${cur === k}" data-sound="${k}" class="${cur === k ? 'on' : ''}">${esc(t('sound_' + k))}</button>`; }).join('')}</div></div>
-      <button class="btn ghost" id="out" type="button">${esc(t('signOut'))}</button>
+      ${soundPanel()}
+      <button class="btn ghost" id="out" type="button">${ico('sign-out')} ${esc(t('signOut'))}</button>
       <button class="btn danger" id="delall" type="button">${esc(t('deleteAll'))}</button>
       <p class="note">Sors beta · Nox Studio</p></div>`;
     bindLangSeg('lang');
@@ -1028,11 +1078,7 @@
       applyTheme();
       $app.querySelectorAll('#theme button').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); });
     }));
-    $app.querySelectorAll('#sound button').forEach(b => b.addEventListener('click', () => {
-      const v = b.dataset.sound === 'on'; if (!window.SORS_SFX) return;
-      window.SORS_SFX.set(v); if (v) window.SORS_SFX.sample(persona());
-      $app.querySelectorAll('#sound button').forEach(x => { const sel = x === b; x.classList.toggle('on', sel); x.setAttribute('aria-checked', String(sel)); });
-    }));
+    bindSoundPanel();
     document.getElementById('savebday').addEventListener('click', async () => {
       try { await saveProfile({ birth_date: document.getElementById('bday').value || null }); toast(t('savedShort')); screenProfile(); } catch (e) { toast(t('errorGeneric')); }
     });
@@ -1057,7 +1103,7 @@
 
   // ---------- shared API for reader mode (pro.js) ----------
   window.SORS = { S, sb, t, esc, L, toast, go, tabs, noTabs, loading, journalItem, bindJournalItems, imgUrl, cardBlock, positionLabel, shuffledDeck,
-    fa, isCrisis, crisisPanel, saveProfile, loadStatic, setLang, langSeg, bindLangSeg, fmtDate, signFor, persona, personaName, personaEmoji, personaAvatar, readerMsg, thinkingMsg, thinkLine,
+    fa, ico, isCrisis, crisisPanel, saveProfile, loadStatic, setLang, langSeg, bindLangSeg, fmtDate, signFor, persona, personaName, personaEmoji, personaAvatar, readerMsg, thinkingMsg, thinkLine,
     $app, $tabbar, rerender: () => render() };
 
   // ---------- router ----------
@@ -1081,7 +1127,7 @@
       else await screenHome();
     } catch (e) {
       console.error(e);
-      $app.innerHTML = `<div class="hero stack"><h2>${esc(t('errorGeneric'))}</h2><button class="btn" type="button" onclick="location.reload()">↻</button></div>`;
+      $app.innerHTML = `<div class="hero stack"><h2>${esc(t('errorGeneric'))}</h2><button class="btn" type="button" onclick="location.reload()">${ico('rotate')} ${esc(t('tryAgain'))}</button></div>`;
     } finally { rendering = false; }
   }
   window.addEventListener('hashchange', () => { if (!location.hash.includes('access_token')) render(); });

@@ -54,7 +54,7 @@
         <div class="row between"><h3>${esc(t('aiTitle', { name }))}</h3>${st.configured ? `<span class="chip">${esc(t('aiUsage', { a: Math.min(st.used, st.limit), b: st.limit }))}</span>` : ''}</div>
         ${st.crisis ? A.crisisPanel() : ''}
         <div class="thread">${bubbles}${st.busy ? A.thinkingMsg(emoji, st.thinkLine || (st.thinkLine = A.thinkLine(p, st.crisis))) : ''}</div>
-        ${blockedMsg ? `<p class="muted small">${esc(blockedMsg)}</p>` : `<form class="add-row" id="aiForm"><input id="aiIn" type="text" maxlength="1000" autocomplete="off" aria-label="${esc(t('aiPh', { name }))}" placeholder="${esc(t('aiPh', { name }))}" ${st.busy ? 'disabled' : ''}><button class="btn" type="submit" ${st.busy ? 'disabled' : ''}>${esc(t('aiSend'))}</button></form>`}
+        ${blockedMsg ? `<p class="muted small">${esc(blockedMsg)}</p>` : `<form class="add-row" id="aiForm"><input id="aiIn" type="text" maxlength="1000" autocomplete="off" aria-label="${esc(t('aiPh', { name }))}" placeholder="${esc(t('aiPh', { name }))}" ${st.busy ? 'disabled' : ''}><button class="btn icon-btn" type="submit" aria-label="${esc(t('aiSend'))}" ${st.busy ? 'disabled' : ''}>${A.ico('send')}</button></form>`}
         <p class="note">${esc(t('aiNote', { name }))}</p></div>`;
       const f = slot.querySelector('#aiForm');
       if (f) f.addEventListener('submit', send);
