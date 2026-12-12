@@ -42,8 +42,12 @@
     if (!st.configured) st.blocked = 'off'; else if (st.used >= st.limit) st.blocked = 'limit';
     const draw = () => {
       if (!document.body.contains(slot)) return;
-      const bubbles = [{ role: 'assistant', content: t('aiStart_' + p) }].concat(st.msgs).map(m => m.role === 'assistant'
-        ? `<div class="msg reader"><div class="avatar" aria-hidden="true">${emoji}</div><div class="bubble">${esc(m.content)}</div></div>`
+      const all = [{ role: 'assistant', content: t('aiStart_' + p) }].concat(st.msgs);
+      const lastA = st.busy ? -1 : all.map(m => m.role).lastIndexOf('assistant');
+      const fresh = lastA === all.length - 1 && lastA !== st._animated;
+      if (fresh) st._animated = lastA;
+      const bubbles = all.map((m, i) => m.role === 'assistant'
+        ? window.SORS.readerMsg(m.content, emoji, { fresh: fresh && i === lastA, speaking: i === lastA })
         : `<div class="msg me"><div class="bubble">${esc(m.content)}</div></div>`).join('');
       const blockedMsg = st.blocked === 'off' ? t('aiOff') : st.blocked === 'limit' ? t('aiLimit', { b: st.limit }) : '';
       slot.innerHTML = `<div class="panel stack-sm aichat">

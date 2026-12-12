@@ -68,6 +68,21 @@
   };
   const persona = () => (S.profile && S.profile.reader_persona) || 'tom';
   const personaName = p => (p === 'jasper' ? 'Jasper' : 'Tom');
+  // Tom/Jasper's stage directions (*leans in*, *tail swish*) become a movement of the avatar instead of words in the bubble.
+  // The words stay for screen readers. The newest reader message is "speaking": its avatar is a little bigger.
+  const ACTIONS = [
+    [/lean|เอนตัว/i, 'act-lean'], [/tail|swish|wag|สะบัดหาง|กระดิกหาง/i, 'act-swish'],
+    [/paw|เขี่ย|ตะปบ/i, 'act-paw'], [/nod|พยักหน้า/i, 'act-nod'], [/tilt|เอียงหัว|เอียงคอ/i, 'act-tilt']
+  ];
+  function readerMsg(text, avatarHtml, o) {
+    o = o || {};
+    const m = /^\s*\*([^*]+)\*\s*/.exec(text || '');
+    const action = m ? m[1].trim() : '';
+    const words = m ? text.slice(m[0].length) : (text || '');
+    const hit = action && ACTIONS.find(a => a[0].test(action));
+    const act = o.fresh ? (hit ? hit[1] : 'act-talk') : '';
+    return `<div class="msg reader ${o.fresh ? 'pop' : ''} ${o.speaking ? 'speaking' : ''}"><div class="avatar ${act}" aria-hidden="true">${avatarHtml}</div><div class="bubble">${action ? `<span class="sr-only">${esc(action)}. </span>` : ''}${esc(words)}</div></div>`;
+  }
   const personaEmoji = p => (p === 'jasper' ? '🐶' : '🐱');
   const personaAvatar = p => `<img class="av-img" src="${p === 'jasper' ? 'jasper' : 'tom'}-avatar.webp" alt="" width="192" height="192" decoding="async">`;
   const imgUrl = cardId => S.urls[cardId + '.webp'] || '';
@@ -676,9 +691,10 @@
     const R = S.read; noTabs();
     if (!R.chat) chatStart();
     const ch = R.chat; const p = persona(); const c = C(); const drawn = drawnCards();
+    let lastReader = -1; ch.log.forEach((m, i) => { if (m.who === 'reader') lastReader = i; });
     const bubble = (m, i) => {
       const last = i === ch.log.length - 1 || (i === ch.log.length - 2 && ch.log[ch.log.length - 1].who === 'reader');
-      if (m.who === 'reader') return `<div class="msg reader ${m._seen ? '' : 'pop'}"><div class="avatar" aria-hidden="true">${personaAvatar(p)}</div><div class="bubble">${esc(m.text)}</div></div>`;
+      if (m.who === 'reader') return readerMsg(m.text, personaAvatar(p), { fresh: !m._seen, speaking: i === lastReader });
       if (m.who === 'me') return `<div class="msg me ${m._seen ? '' : 'pop'}"><div class="bubble">${esc(m.text)}</div></div>`;
       const card = S.cardById[m.d.card_id];
       return `<div class="msg cardmsg ${m._seen ? '' : 'flip-in'}"><button type="button" class="cimg ${m.d.is_reversed ? 'rev' : ''}" style="background-image:url('${imgUrl(card.id)}')" data-zoom="${card.id}" data-rev="${m.d.is_reversed ? 1 : 0}" data-pos="${esc(m.d.position_label || '')}" aria-label="${esc(t('zoomCard', { name: L(card, 'name') }))}"></button>
@@ -974,7 +990,7 @@
 
   // ---------- shared API for reader mode (pro.js) ----------
   window.SORS = { S, sb, t, esc, L, toast, go, tabs, noTabs, loading, journalItem, bindJournalItems, imgUrl, cardBlock, positionLabel, shuffledDeck,
-    fa, isCrisis, crisisPanel, saveProfile, loadStatic, setLang, langSeg, bindLangSeg, fmtDate, signFor, persona, personaName, personaEmoji, personaAvatar,
+    fa, isCrisis, crisisPanel, saveProfile, loadStatic, setLang, langSeg, bindLangSeg, fmtDate, signFor, persona, personaName, personaEmoji, personaAvatar, readerMsg,
     $app, $tabbar, rerender: () => render() };
 
   // ---------- router ----------
