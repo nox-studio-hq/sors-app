@@ -88,6 +88,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .btn.ghost { background: transparent; color: var(--navy); border: 1.5px solid var(--line); }
 .btn.danger { background: transparent; color: #B3261E; border: 1.5px solid rgba(179, 38, 30, 0.3); }
 .btn.danger.armed { background: #B3261E; color: #fff; }
+/* Google sign-in: white outlined button */
+.btn.google { background: #fff; color: #1F1F1F; border: 1px solid #747775; font-family: 'Roboto', -apple-system, system-ui, sans-serif; font-weight: 500; gap: 12px; }
+.or-sep { display: flex; align-items: center; gap: 12px; color: var(--text-weak, #5B6478); font-size: 14px; line-height: 1.4; }
+.or-sep::before, .or-sep::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 .link { background: none; border: 0; padding: 8px 0; color: var(--navy); text-decoration: underline; font-size: 15px; }
 .backbtn {
   display: inline-flex; align-items: center; gap: 6px;

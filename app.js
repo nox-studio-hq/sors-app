@@ -269,12 +269,31 @@
         <p class="muted">${esc(t('tagline'))}</p>
         <div><span class="badge">${esc(t('beta'))}</span></div>
       </div>
+      <div class="stack" id="social" style="margin-top:32px" hidden>
+        <button class="btn google" id="google" type="button"><span>${esc(t('withGoogle'))}</span></button>
+        <div class="or-sep" role="separator"><span>${esc(t('orEmail'))}</span></div>
+      </div>
       <form id="f" class="stack" style="margin-top:32px" novalidate>
         <label class="field"><span>${esc(t('emailLabel'))}</span>
           <input id="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="${esc(t('emailPh'))}" required></label>
         <button class="btn" id="go" type="submit">${esc(t('sendLink'))}</button>
       </form>`;
     bindLangSeg('lang');
+    // Show "Continue with Google" only when Google is switched on in Supabase.
+    fetch(cfg.supabaseUrl + '/auth/v1/settings', { headers: { apikey: cfg.supabaseKey } })
+      .then(r => r.ok ? r.json() : null)
+      .then(s => {
+        const box = document.getElementById('social');
+        if (box && s && s.external && s.external.google) { box.hidden = false; document.getElementById('f').style.marginTop = '16px'; }
+      })
+      .catch(() => { /* keep email only */ });
+    document.getElementById('google').addEventListener('click', async () => {
+      const btn = document.getElementById('google'); btn.disabled = true;
+      // Come back to the same page (keeps ?card=<token> for clients saving a reading card).
+      const redirectTo = location.origin + location.pathname + location.search;
+      const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo, queryParams: { prompt: 'select_account' } } });
+      if (error) { console.error(error); toast(t('googleError')); btn.disabled = false; }
+    });
     document.getElementById('f').addEventListener('submit', async e => {
       e.preventDefault();
       const email = document.getElementById('email').value.trim();
