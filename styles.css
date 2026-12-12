@@ -911,3 +911,34 @@ html[lang="th"] .msg.thinking .think-line { font-style: normal; line-height: 24p
 .ic .fa, body:not(.fa-ready) .ic .fa { display: inline-block; }
 .ic .fb { display: none; }
 .ic .fb:only-child { display: inline; }
+/* Reader header uses the character art too, not the emoji */
+.avatar-sm { background: none; overflow: hidden; padding: 0; flex: 0 0 32px; }
+.avatar-sm .av-img { width: 100%; height: 100%; }
+
+/* Zoomed card shows the full meaning: scrolls when it's long */
+.zoom-wrap { justify-content: flex-start; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-top: calc(72px + var(--safe-t)); }
+.zoom-card { width: min(200px, 52vw); flex: 0 0 auto; }
+.zoom-strip { width: 100%; max-width: 420px; min-width: 0; align-items: stretch; text-align: left; padding: 16px 20px 20px; gap: 6px; flex: 0 0 auto; }
+.zoom-strip > .small, .zoom-strip > .zoom-name { text-align: center; }
+.zm-side { display: flex; flex-direction: column; gap: 6px; padding-top: 12px; }
+.zm-side.other { margin-top: 8px; border-top: 1px solid var(--stroke-weak); opacity: .85; }
+.zm-h { margin: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; font: inherit; }
+.zm-side.main .zm-h { justify-content: center; }
+.zm-kw { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-weak); }
+.zm-meaning { margin: 0; font-size: 18px; line-height: 28px; color: var(--text-strong); }
+html[lang="th"] .zm-kw { line-height: 24px; }
+html[lang="th"] .zm-meaning { line-height: 32px; }
+.zm-side.other .zm-meaning { font-size: 16px; line-height: 24px; }
+html[lang="th"] .zm-side.other .zm-meaning { line-height: 28px; }
+.zoom-wrap .zoom-close { position: fixed; z-index: 61; }
+/* Home "Your next steps": each step and its source sit together, one divider per step */
+.step-item { border-bottom: 1px solid var(--stroke-weak); padding: 4px 0 12px; }
+.step-item:last-child { border-bottom: 0; padding-bottom: 0; }
+.step-item .check { border-bottom: 0; padding-bottom: 0; min-height: 48px; }
+.step-item .step-from { display: flex; align-items: center; gap: 4px; margin: 0 0 0 calc(26px + 12px); min-height: 32px; font-size: 14px; line-height: 20px; color: var(--text-weak); text-decoration: none; }
+.step-item .step-from-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[lang="th"] .step-item .step-from-txt { white-space: normal; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; }
+/* Zodiac icons (Font Awesome) in the sign pill and on Profile */
+.sign .ic .fa { width: 18px; height: 18px; color: var(--deco-gold); }
+.sign-line { display: flex; align-items: center; gap: 6px; }
+.sign-line .ic .fa { width: 16px; height: 16px; }
