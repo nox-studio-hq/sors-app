@@ -810,3 +810,30 @@ html[lang="th"] .sl-legend li { line-height: 24px; }
 .sl-num-i { flex: 0 0 20px; margin-top: 0; }
 .spread-panel-static h3 { margin: 0 0 12px; }
 @media (prefers-reduced-motion: reduce) { .sl-card.sl-flip { animation-name: fadeOnly; } }
+
+/* ---------- Motion: press, busy, shuffle (design system) ---------- */
+/* Press: every tappable control dips and softens for a moment, so people see the tap landed. */
+.tapped { animation: tapPress .24s ease-out; }
+@keyframes tapPress {
+  0% { transform: scale(1); filter: blur(0); }
+  35% { transform: scale(.97); filter: blur(.8px); }
+  100% { transform: scale(1); filter: blur(0); }
+}
+/* Busy: while an action is running (sending, saving, shuffling) the button stays softly blurred and pulses. */
+.btn.is-busy, .btn.is-busy[disabled] { opacity: .75; filter: blur(.6px); animation: busyPulse 1.1s ease-in-out infinite; pointer-events: none; }
+@keyframes busyPulse { 0%, 100% { opacity: .75; } 50% { opacity: .55; } }
+/* Shuffle: the deck blurs slightly while it moves, more during the riffle. */
+.fan-wrap { transition: filter .15s ease; }
+.fan-wrap.shuffling .fan-card { transition: transform .18s cubic-bezier(.3,.7,.4,1); }
+.fan-wrap.shuffling { filter: blur(.5px); }
+.fan-wrap.shuffling.riffle { filter: blur(1.2px); }
+.fan-wrap:not(.shuffling) .fan-card { transition: transform .45s cubic-bezier(.2,.8,.2,1), box-shadow .2s; }
+@media (prefers-reduced-motion: reduce) {
+  .tapped { animation: tapFade .2s ease-out !important; }
+  @keyframes tapFade { 0% { opacity: 1; } 35% { opacity: .7; } 100% { opacity: 1; } }
+  .btn.is-busy { filter: none; animation: none; }
+  .fan-wrap.shuffling { filter: none; opacity: .3; transition: opacity .15s; }
+  .fan-wrap { transition: opacity .2s; }
+}
+.link.is-busy, .link[disabled] { opacity: .55; filter: blur(.6px); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .link.is-busy { filter: none; } }

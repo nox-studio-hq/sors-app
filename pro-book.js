@@ -206,15 +206,15 @@
           clientName = document.getElementById('nn').value.trim();
           if (!clientName) { document.getElementById('nn').focus(); return; }
         }
-        btn.disabled = true;
+        btn.disabled = true; btn.classList.add('is-busy');
         if (!clientId) {
           const { data: nc, error: ce } = await sb.from('clients').insert({ name: clientName }).select().single();
-          if (ce) { toast(t('errorGeneric')); btn.disabled = false; return; } clientId = nc.id;
+          if (ce) { toast(t('errorGeneric')); btn.disabled = false; btn.classList.remove('is-busy'); return; } clientId = nc.id;
         }
         const row = { client_id: clientId, client_name: clientName, topic, spread, mode, picker: mode === 'sors' ? picker : 'reader' };
         if (mode !== 'sors') { row.status = 'ended'; row.ended_at = new Date().toISOString(); }
         const { data, error } = await sb.from('sessions').insert(row).select().single();
-        if (error) { console.error(error); toast(t('errorGeneric')); btn.disabled = false; return; }
+        if (error) { console.error(error); toast(t('errorGeneric')); btn.disabled = false; btn.classList.remove('is-busy'); return; }
         if (mode === 'sors') { sessionStorage.setItem('sors-just-created', data.id); go('#/pro/room/' + data.id); }
         else go('#/pro/session/' + data.id);
       });
@@ -541,9 +541,9 @@
       });
       const ksave = document.getElementById('ksave');
       if (ksave) ksave.addEventListener('click', async () => {
-        ksave.disabled = true;
+        ksave.disabled = true; ksave.classList.add('is-busy');
         const { data: rid, error: e3 } = await sb.rpc('save_session_to_journal', { p_session: s.id });
-        if (e3) { console.error(e3); toast(t('errorGeneric')); ksave.disabled = false; return; }
+        if (e3) { console.error(e3); toast(t('errorGeneric')); ksave.disabled = false; ksave.classList.remove('is-busy'); return; }
         // A client who saves a card lands on that reading, not on onboarding; birthday and reader can wait for Profile.
         try { localStorage.setItem('sors-onboarded-' + S.session.user.id, '1'); } catch (e2) { /* storage off */ }
         S.readingsCache = null; go('#/journal/' + rid);

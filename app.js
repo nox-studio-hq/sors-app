@@ -288,20 +288,20 @@
       })
       .catch(() => { /* keep email only */ });
     document.getElementById('google').addEventListener('click', async () => {
-      const btn = document.getElementById('google'); btn.disabled = true;
+      const btn = document.getElementById('google'); btn.disabled = true; btn.classList.add('is-busy');
       // Come back to the same page (keeps ?card=<token> for clients saving a reading card).
       const redirectTo = location.origin + location.pathname + location.search;
       const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo, queryParams: { prompt: 'select_account' } } });
-      if (error) { console.error(error); toast(t('googleError')); btn.disabled = false; }
+      if (error) { console.error(error); toast(t('googleError')); btn.disabled = false; btn.classList.remove('is-busy'); }
     });
     document.getElementById('f').addEventListener('submit', async e => {
       e.preventDefault();
       const email = document.getElementById('email').value.trim();
       if (!/^\S+@\S+\.\S+$/.test(email)) { document.getElementById('email').focus(); return; }
-      const btn = document.getElementById('go'); btn.disabled = true; btn.textContent = t('sending');
+      const btn = document.getElementById('go'); btn.disabled = true; btn.classList.add('is-busy'); btn.textContent = t('sending');
       const redirect = location.origin + location.pathname;
       const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: redirect } });
-      if (error) { console.error(error); toast(t('linkError')); btn.disabled = false; btn.textContent = t('sendLink'); return; }
+      if (error) { console.error(error); toast(t('linkError')); btn.disabled = false; btn.classList.remove('is-busy'); btn.textContent = t('sendLink'); return; }
       screenCheckEmail(email);
     });
   }
@@ -399,6 +399,16 @@
 
   // ----- read flow -----
   function newRead() { return { step: 'topic', topic: null, question: '', spread: null, deck: [], picks: [], saved: false, actions: [] }; }
+  // Design system: every tappable control gets a quick press (scale + slight blur) so people see the tap landed.
+  if (!window.__sorsTap) {
+    window.__sorsTap = true;
+    document.addEventListener('pointerdown', e => {
+      const el = e.target.closest('.btn, .choice, .qr, .tag, .link, .seg button, .outcomes button');
+      if (!el || el.disabled) return;
+      el.classList.remove('tapped'); void el.offsetWidth; el.classList.add('tapped');
+      setTimeout(() => el.classList.remove('tapped'), 260);
+    }, { passive: true });
+  }
   function shuffledDeck() {
     const ids = S.cards.map(c => c.id);
     for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
@@ -534,13 +544,51 @@
       paint();
     });
     paint();
-    document.getElementById('shuffle').addEventListener('click', () => { R.deck = shuffledDeck(); R.picks = []; screenDraw(); });
+    if (!R.shuffledOnce || R.reshuffle) { R.shuffledOnce = true; R.reshuffle = false; shuffleAnim(fan, paint, need); }
+    document.getElementById('shuffle').addEventListener('click', () => { R.deck = shuffledDeck(); R.picks = []; R.reshuffle = true; screenDraw(); });
     document.getElementById('autoPick').addEventListener('click', () => {
       const free = R.deck.map((_, i) => i).filter(i => !R.picks.includes(i));
       while (R.picks.length < need && free.length) R.picks.push(free.splice(Math.floor(Math.random() * free.length), 1)[0]);
       paint();
     });
     document.getElementById('reveal').addEventListener('click', () => { const left = need - R.picks.length; if (left > 0) { toast(left === 1 ? t('pickMoreOne') : t('pickMore', { n: left })); return; } R.step = 'reveal'; R.revealed = true; window.scrollTo(0, 0); screenRead(); });
+  }
+  // Shuffle: the fan gathers into one stack, riffles twice (slightly blurred while it moves), then fans out again.
+  // About 1.3 s. A tap on the deck skips to the end. With reduced motion it is a short fade.
+  function shuffleAnim(fan, paint, need) {
+    const cards = [...fan.querySelectorAll('.fan-card')];
+    const ctrls = ['reveal', 'shuffle', 'autoPick'].map(id => document.getElementById(id)).filter(Boolean);
+    const status = document.getElementById('status');
+    const timers = []; let done = false;
+    const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+    const finish = () => {
+      if (done) return; done = true; timers.forEach(clearTimeout);
+      fan.classList.remove('shuffling', 'riffle'); fan.removeAttribute('aria-busy');
+      ctrls.forEach(b => { b.disabled = false; b.classList.remove('is-busy'); });
+      cards.forEach((c, i) => { c.style.transitionDelay = (i * 3) + 'ms'; });
+      paint();
+      later2(() => cards.forEach(c => { c.style.transitionDelay = ''; }), 700);
+    };
+    const later2 = (fn, ms) => setTimeout(fn, ms);
+    fan.setAttribute('aria-busy', 'true');
+    ctrls.forEach(b => { b.disabled = true; b.classList.add('is-busy'); });
+    status.textContent = t('shuffling');
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      fan.classList.add('shuffling'); later(finish, 350); return;
+    }
+    // 1. gather into a slightly messy stack at the top of the fan
+    const stack = c => `translate(${(Math.random() * 4 - 2).toFixed(1)}px, ${(Math.random() * 3).toFixed(1)}px) rotate(0deg)`;
+    cards.forEach(c => { c.style.transition = 'none'; c.style.transform = stack(c); c.classList.remove('picked'); c.innerHTML = ''; });
+    void fan.offsetWidth;
+    cards.forEach(c => { c.style.transition = ''; });
+    fan.classList.add('shuffling');
+    // 2. riffle twice: halves split left and right, then fall back together interleaved
+    const split = () => { fan.classList.add('riffle'); cards.forEach((c, i) => { c.style.transform = `translate(${i % 2 ? 30 : -30}px, -6px) rotate(${i % 2 ? 4 : -4}deg)`; c.style.zIndex = i % 2 ? i : 200 - i; }); };
+    const merge = () => { fan.classList.remove('riffle'); cards.forEach((c, i) => { c.style.transform = stack(c); c.style.zIndex = (i * 37) % cards.length; }); };
+    later(split, 180); later(merge, 380); later(split, 560); later(merge, 760);
+    // 3. fan back out
+    later(finish, 940);
+    fan.addEventListener('click', e => { if (!done) { e.stopImmediatePropagation(); finish(); } }, { capture: true });
   }
   function drawnCards() {
     const R = S.read;
@@ -707,7 +755,7 @@
   async function saveReading() {
     const R = S.read; const btn = document.getElementById('save');
     const pending = document.getElementById('act').value.trim(); if (pending) R.actions.push(pending);
-    btn.disabled = true; btn.textContent = t('saving');
+    btn.disabled = true; btn.classList.add('is-busy'); btn.textContent = t('saving');
     try {
       const { data: reading, error } = await sb.from('readings').insert({ topic: R.topic, question: R.question || null, spread: R.spread, mood: (R.chat && R.chat.mood) || null }).select().single();
       if (error) throw error;
@@ -721,7 +769,7 @@
       clearDraft(); S.readingsCache = null;
       toast(R.chat && R.chat.mood === 'worried' ? calm(C()[persona()].done) : C()[persona()].done);
       go('#/journal/' + reading.id);
-    } catch (e) { console.error(e); toast(t('errorGeneric')); btn.disabled = false; btn.textContent = C().stepsDone; }
+    } catch (e) { console.error(e); toast(t('errorGeneric')); btn.disabled = false; btn.classList.remove('is-busy'); btn.textContent = C().stepsDone; }
   }
 
   // ----- journal -----
