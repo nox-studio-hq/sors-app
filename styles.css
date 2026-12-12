@@ -890,3 +890,21 @@ html[lang="th"] .msg.thinking .think-line { font-style: normal; line-height: 24p
 .sw-row[aria-checked="true"] .sw i { transform: translateX(20px); }
 .sw-row:focus-visible { outline: 3px solid var(--action); outline-offset: 2px; border-radius: 8px; }
 .seg.three { grid-template-columns: 1fr 1fr 1fr; }
+
+/* Go to the latest message (reading chat) */
+.jump-latest {
+  position: fixed; z-index: 30; bottom: calc(20px + var(--safe-b, 0px));
+  right: max(16px, calc((100vw - 480px) / 2 + 16px));
+  width: 48px; height: 48px; padding: 0; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--surface-raised, #fff); color: var(--action, var(--navy)); border: 1.5px solid var(--action, var(--navy));
+  box-shadow: var(--shadow-raised, 0 4px 12px rgba(0,0,0,.18));
+  opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity .2s, transform .2s;
+}
+.jump-latest.show { opacity: 1; transform: none; pointer-events: auto; }
+.jump-latest .ic { transform: rotate(-90deg); }
+.jump-latest .ic .fa { width: 20px; height: 20px; }
+.jump-latest .jump-dot { position: absolute; top: 2px; right: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--deco-gold, #F59C2F); border: 2px solid var(--surface-raised, #fff); display: none; }
+.jump-latest.new .jump-dot { display: block; }
+.jump-latest:focus-visible { outline: 3px solid var(--action); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .jump-latest { transform: none; } }

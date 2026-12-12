@@ -768,6 +768,24 @@
     swBind('sndVoices', 'voices'); swBind('sndShuffle', 'shuffle');
     document.getElementById('sndTest').addEventListener('click', () => { X.sample(persona()); if (X.prefs().shuffle) setTimeout(() => X.play('riffle'), 700); });
   }
+  // "Go to the latest message": a round button that shows once you scroll up in a reading.
+  // A gold dot on it means something new arrived while you were reading further up.
+  function jumpCheck() {
+    const b = document.getElementById('jumpLatest'); if (!b) return;
+    const away = document.documentElement.scrollHeight - (window.scrollY + window.innerHeight) > 320;
+    b.classList.toggle('show', away); b.tabIndex = away ? 0 : -1;
+    if (!away) b.classList.remove('new');
+  }
+  function bindJump() {
+    const b = document.getElementById('jumpLatest'); if (!b) return;
+    b.addEventListener('click', () => {
+      const end = document.getElementById('end'); if (end) end.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      b.classList.remove('new');
+    });
+    if (!window.__sorsJump) { window.__sorsJump = true; window.addEventListener('scroll', jumpCheck, { passive: true }); window.addEventListener('resize', jumpCheck); }
+    setTimeout(jumpCheck, 400);
+  }
+  function jumpNew() { const b = document.getElementById('jumpLatest'); if (b && b.classList.contains('show')) b.classList.add('new'); }
   function sfxSay(p, el) {
     if (!window.SORS_SFX) return;
     const act = el.dataset.act; const b = el.querySelector('.bubble'); const sr = b && b.querySelector('.sr-only');
@@ -780,7 +798,13 @@
     if (!queue.length) return;
     after.hidden = true;
     const timers = []; let think = null; let done = false;
-    const end = () => { const el = document.getElementById('end'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'end' }); };
+    const end = () => {
+      const b = document.getElementById('jumpLatest');
+      if (b && b.classList.contains('show') && userScrolled) { jumpNew(); return; } // reading further up: don't pull them down
+      const el = document.getElementById('end'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    };
+    let userScrolled = false; const mark = () => { userScrolled = true; };
+    window.addEventListener('touchmove', mark, { passive: true, once: true }); window.addEventListener('wheel', mark, { passive: true, once: true });
     const finish = () => {
       if (done) return; done = true; timers.forEach(clearTimeout);
       if (think) think.remove();
@@ -839,9 +863,10 @@
       <div class="thread" id="thread">${ch.log.map((m, i) => (!m._seen && m.who !== 'me' ? bubble(m, i).replace(/^<div /, `<div data-stage="${m.who}" hidden `) : bubble(m, i))).join('')}</div>
       <div id="after">${chips ? `<div class="quick">${chips}</div>` : ''}
       ${stepsPanel}</div>
-      <div id="end"></div></div>`;
+      <div id="end"></div>
+      <button type="button" class="jump-latest" id="jumpLatest" aria-label="${esc(t('jumpLatest'))}" tabindex="-1">${fa('chevron-left', '‹')}<span class="jump-dot" aria-hidden="true"></span></button></div>`;
     ch.log.forEach(m => { m._seen = true; });
-    bindMute();
+    bindMute(); bindJump();
     stageReveal(p, ch.mood === 'worried');
     const scroll = () => { const el = document.getElementById(ch.step === 'steps' ? 'end' : 'end'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'end' }); };
     setTimeout(scroll, 60);
